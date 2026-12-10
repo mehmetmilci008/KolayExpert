@@ -29,6 +29,14 @@ namespace KolayExpert
         private int _cookie;
         private readonly List<int> _groupIds = new List<int>();
 
+        /// <summary>
+        /// SolidWorks komut grubu ikonlarını grup numarasına göre önbelleğe alır. İkonlar değiştiğinde
+        /// bu sayı artırılır; böylece SolidWorks grupları yeni sayar ve ikonları yeniden yükler.
+        /// v1.0–1.5.4: 0  →  v1.5.5 (resimli ikonlar): 100
+        /// </summary>
+        private const int GroupIdBase = 100;
+        private static readonly int[] OldGroupIds = { 1, 2, 3, 4, 5, 6 };
+
         // ------------------------------------------------------------------
         //  Komut tanımları
         // ------------------------------------------------------------------
@@ -207,11 +215,18 @@ namespace KolayExpert
 
             var allIds = new List<int[]>();
 
+            // Önceki sürümlerin (eski ikonlu) komut gruplarını kaldır
+            foreach (int old in OldGroupIds)
+            {
+                try { _cmdMgr.RemoveCommandGroup2(old, true); } catch { }
+            }
+
             foreach (GroupDef g in Groups)
             {
                 int err = 0;
-                CommandGroup cg = _cmdMgr.CreateCommandGroup2(g.Id, AddinTitle + " - " + g.Title, g.Title, g.Title, -1, true, ref err);
-                Log.Write("Grup " + g.Id + " (" + g.Title + "): " + (cg == null ? "OLUŞTURULAMADI, hata kodu " + err : "tamam"));
+                int gid = GroupIdBase + g.Id;
+                CommandGroup cg = _cmdMgr.CreateCommandGroup2(gid, AddinTitle + " - " + g.Title, g.Title, g.Title, -1, true, ref err);
+                Log.Write("Grup " + gid + " (" + g.Title + "): " + (cg == null ? "OLUŞTURULAMADI, hata kodu " + err : "tamam"));
                 if (cg == null) continue;
 
                 var strip = new string[sizes.Length];
@@ -228,7 +243,7 @@ namespace KolayExpert
                 for (int i = 0; i < g.Cmds.Length; i++)
                 {
                     CmdDef c = g.Cmds[i];
-                    idx[i] = cg.AddCommandItem2(c.Name, -1, c.Tip, c.ToolTip, i, c.Callback, "", g.Id * 100 + i, menuToolbar);
+                    idx[i] = cg.AddCommandItem2(c.Name, -1, c.Tip, c.ToolTip, i, c.Callback, "", gid * 100 + i, menuToolbar);
                     if (idx[i] < 0) Log.Write("  komut eklenemedi: " + c.Name);
                 }
                 foreach (string f in strip) if (!File.Exists(f)) Log.Write("  ikon dosyası YOK: " + f);
@@ -237,7 +252,7 @@ namespace KolayExpert
                 cg.HasMenu = true;
                 bool act = cg.Activate();
                 if (!act) Log.Write("  Activate başarısız");
-                _groupIds.Add(g.Id);
+                _groupIds.Add(gid);
 
                 var ids = new List<int>();
                 for (int i = 0; i < idx.Length; i++) if (idx[i] >= 0) ids.Add(cg.get_CommandID(idx[i]));
