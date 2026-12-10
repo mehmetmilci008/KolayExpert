@@ -32,10 +32,10 @@ namespace KolayExpert
         /// <summary>
         /// SolidWorks komut grubu ikonlarını grup numarasına göre önbelleğe alır. İkonlar değiştiğinde
         /// bu sayı artırılır; böylece SolidWorks grupları yeni sayar ve ikonları yeniden yükler.
-        /// v1.0–1.5.4: 0  →  v1.5.5 (resimli ikonlar): 100
+        /// v1.0–1.5.4: 0  →  v1.5.5 (resimli ikonlar): 100  →  v1.6 (sade ikonlar): 200
         /// </summary>
-        private const int GroupIdBase = 100;
-        private static readonly int[] OldGroupIds = { 1, 2, 3, 4, 5, 6 };
+        private const int GroupIdBase = 200;
+        private static readonly int[] OldGroupIds = { 1, 2, 3, 4, 5, 6, 101, 102, 103, 104, 105, 106 };
 
         // ------------------------------------------------------------------
         //  Komut tanımları
@@ -67,12 +67,12 @@ namespace KolayExpert
                 Id = 1, Title = "Sac Metal", IconKey = "sac",
                 Cmds = new[]
                 {
-                    new CmdDef("Sac Açınımı Al", "Sac parçanın açınımını DXF/DWG olarak kaydeder (büküm çizgileri + görünüşler).", "Cmd_SacDxf", "Kullanım: Sac parçayı açın ya da montajda parçaya tıklayıp çalıştırın."),
-                    new CmdDef("Toplu Açınım Al", "Montajdaki tüm sac parçaların açınımlarını adetleriyle kaydeder.", "Cmd_TopluDxf", "Kullanım: Montaj açıkken çalıştırın. Kalınlık klasörleri ve konfigürasyon seçimi Ayarlar'da."),
+                    new CmdDef("Açınım", "Sac parçanın açınımını DXF/DWG olarak kaydeder (büküm çizgileri + görünüşler).", "Cmd_SacDxf", "Kullanım: Sac parçayı açın ya da montajda parçaya tıklayıp çalıştırın."),
+                    new CmdDef("Toplu Açınım", "Montajdaki tüm sac parçaların açınımlarını adetleriyle kaydeder.", "Cmd_TopluDxf", "Kullanım: Montaj açıkken çalıştırın. Kalınlık klasörleri ve konfigürasyon seçimi Ayarlar'da."),
                     new CmdDef("Sac Raporu", "Kalınlık, malzeme, açınım ölçüsü, büküm, kesim boyu ve ağırlık raporu (Excel).", "Cmd_SacRapor", "Kullanım: Montaj veya sac parça açıkken çalıştırın."),
-                    new CmdDef("Kalınlık Özeti", "Malzeme + kalınlık bazında toplam adet, m², kesim metresi ve kg (sac siparişi için).", "Cmd_KalinlikOzeti", "Kullanım: Montaj açıkken çalıştırın; sonuç ekranda gösterilir."),
-                    new CmdDef("Sac Özellikleri Yaz", "Kalınlık, açınım boy/en, büküm sayısı ve kendi özelliklerinizi parçalara yazar.", "Cmd_SacOzellik", "Kullanım: Açılan tabloda yazılacakları işaretleyin; yeni satıra kendi özelliğinizi ekleyin."),
-                    new CmdDef("Açınım Dosya Adı", "Açınım dosya adında görünecek alanları ve özel özellikleri seçer.", "Cmd_DxfAdi", "Kullanım: Alanları işaretleyip sıralayın, önizlemeye bakıp Tamam deyin."),
+                    new CmdDef("Kalınlık", "Malzeme + kalınlık bazında toplam adet, m², kesim metresi ve kg (sac siparişi için).", "Cmd_KalinlikOzeti", "Kullanım: Montaj açıkken çalıştırın; sonuç ekranda gösterilir."),
+                    new CmdDef("Sac Özellik", "Kalınlık, açınım boy/en, büküm sayısı ve kendi özelliklerinizi parçalara yazar.", "Cmd_SacOzellik", "Kullanım: Açılan tabloda yazılacakları işaretleyin; yeni satıra kendi özelliğinizi ekleyin."),
+                    new CmdDef("Dosya Adı", "Açınım dosya adında görünecek alanları ve özel özellikleri seçer.", "Cmd_DxfAdi", "Kullanım: Alanları işaretleyip sıralayın, önizlemeye bakıp Tamam deyin."),
                 }
             },
             new GroupDef
@@ -80,12 +80,12 @@ namespace KolayExpert
                 Id = 2, Title = "Dışa Aktar", IconKey = "exp",
                 Cmds = new[]
                 {
-                    new CmdDef("PDF Oluştur", "Çizimi tüm sayfalarıyla PDF kaydeder.", "Cmd_Pdf", "Kullanım: Çizim açıkken ya da parça/montajda (aynı adlı çizimi bulur)."),
-                    new CmdDef("DWG Oluştur", "Çizimi DWG kaydeder (çok sayfalıysa her sayfa ayrı dosya).", "Cmd_Dwg", "Kullanım: Çizim açıkken ya da parça/montajda (aynı adlı çizimi bulur)."),
-                    new CmdDef("STEP Oluştur", "Aktif parça veya montajı STEP kaydeder.", "Cmd_Step", "Kullanım: Parça/montaj açıkken çalıştırın. AP203/214 Ayarlar'da."),
-                    new CmdDef("Toplu Çizim Aktar", "Klasördeki tüm çizimleri PDF / DWG / DXF yapar.", "Cmd_TopluCizim", "Kullanım: Klasörü ve formatları seçin."),
-                    new CmdDef("Toplu STEP Aktar", "Montajdaki tüm parçaları (veya klasördeki modelleri) STEP yapar.", "Cmd_TopluStep", "Kullanım: Montaj açıkken çalıştırın ya da klasör seçin."),
-                    new CmdDef("Montajı Klasöre Topla", "Pack and Go: montajı parça ve çizimleriyle tek klasöre kopyalar.", "Cmd_Topla", "Kullanım: Montaj açıkken çalıştırıp hedef klasörü seçin."),
+                    new CmdDef("PDF", "Çizimi tüm sayfalarıyla PDF kaydeder.", "Cmd_Pdf", "Kullanım: Çizim açıkken ya da parça/montajda (aynı adlı çizimi bulur)."),
+                    new CmdDef("DWG", "Çizimi DWG kaydeder (çok sayfalıysa her sayfa ayrı dosya).", "Cmd_Dwg", "Kullanım: Çizim açıkken ya da parça/montajda (aynı adlı çizimi bulur)."),
+                    new CmdDef("STEP", "Aktif parça veya montajı STEP kaydeder.", "Cmd_Step", "Kullanım: Parça/montaj açıkken çalıştırın. AP203/214 Ayarlar'da."),
+                    new CmdDef("Toplu Çizim", "Klasördeki tüm çizimleri PDF / DWG / DXF yapar.", "Cmd_TopluCizim", "Kullanım: Klasörü ve formatları seçin."),
+                    new CmdDef("Toplu STEP", "Montajdaki tüm parçaları (veya klasördeki modelleri) STEP yapar.", "Cmd_TopluStep", "Kullanım: Montaj açıkken çalıştırın ya da klasör seçin."),
+                    new CmdDef("Topla", "Pack and Go: montajı parça ve çizimleriyle tek klasöre kopyalar.", "Cmd_Topla", "Kullanım: Montaj açıkken çalıştırıp hedef klasörü seçin."),
                 }
             },
             new GroupDef
@@ -93,9 +93,9 @@ namespace KolayExpert
                 Id = 3, Title = "Özellikler", IconKey = "prp",
                 Cmds = new[]
                 {
-                    new CmdDef("Özel Özellik Yönetimi", "Özel özellikleri tablo halinde ekler, düzenler, siler.", "Cmd_OzellikEditor", "Kullanım: Doküman açıkken çalıştırın; montajda bileşen seçiliyse onu düzenler."),
-                    new CmdDef("Toplu Özellik Yaz", "Montajdaki tüm parçalara aynı özelliği tek seferde yazar.", "Cmd_TopluOzellik", "Kullanım: Montaj açıkken çalıştırın. {DOSYA}, {KONF} etiketleri kullanılabilir."),
-                    new CmdDef("Standart Özellik Ekle", "Tanım, Parça No, Malzeme, Ağırlık gibi standart özellikleri eksik olanlara ekler.", "Cmd_StdOzellik", "Kullanım: Liste Ayarlar → Özellikler'den değiştirilebilir. Mevcut değerlere dokunmaz."),
+                    new CmdDef("Özellikler", "Özel özellikleri tablo halinde ekler, düzenler, siler.", "Cmd_OzellikEditor", "Kullanım: Doküman açıkken çalıştırın; montajda bileşen seçiliyse onu düzenler."),
+                    new CmdDef("Toplu Özellik", "Montajdaki tüm parçalara aynı özelliği tek seferde yazar.", "Cmd_TopluOzellik", "Kullanım: Montaj açıkken çalıştırın. {DOSYA}, {KONF} etiketleri kullanılabilir."),
+                    new CmdDef("Standart", "Tanım, Parça No, Malzeme, Ağırlık gibi standart özellikleri eksik olanlara ekler.", "Cmd_StdOzellik", "Kullanım: Liste Ayarlar → Özellikler'den değiştirilebilir. Mevcut değerlere dokunmaz."),
                 }
             },
             new GroupDef
@@ -103,13 +103,13 @@ namespace KolayExpert
                 Id = 4, Title = "Montaj", IconKey = "asm",
                 Cmds = new[]
                 {
-                    new CmdDef("Malzeme Listesi Oluştur", "Resimli, sütunları seçilebilen malzeme listesi (Excel/CSV).", "Cmd_Bom", "Kullanım: Montaj açıkken çalıştırın; sütunları ve özel özellikleri işaretleyin."),
-                    new CmdDef("Rastgele Renklendir", "Her farklı parçaya rastgele renk verir (aynı parçalar aynı renk).", "Cmd_Renk", "Kullanım: Montaj açıkken çalıştırın."),
-                    new CmdDef("Renkleri Kaldır", "Bileşen seviyesindeki renkleri kaldırır.", "Cmd_RenkSil", "Kullanım: Montaj açıkken çalıştırın."),
-                    new CmdDef("Tümünü Göster", "Gizli bileşenleri gösterir; istenirse bastırılmışları geri yükler.", "Cmd_Goster", "Kullanım: Montaj açıkken çalıştırın."),
-                    new CmdDef("Kütle Bilgisi", "Kütle, hacim, yüzey alanı ve ağırlık merkezi (sac ise açınım da).", "Cmd_Kutle", "Kullanım: Parça açıkken ya da montajda bileşen seçip çalıştırın."),
-                    new CmdDef("Teknik Resmi Aç", "Parçanın aynı adlı teknik resmini açar.", "Cmd_CizimAc", "Kullanım: Parça açıkken ya da montajda bileşen seçip çalıştırın."),
-                    new CmdDef("Renk Kataloğu", "RAL kataloğu: renk seçip parçalara tıklayarak boyayın.", "Cmd_RenkKatalog", "Kullanım: Renk seçin, 'Boyama modu'nu açın, parçalara tıklayın."),
+                    new CmdDef("Liste", "Resimli, sütunları seçilebilen malzeme listesi (Excel/CSV).", "Cmd_Bom", "Kullanım: Montaj açıkken çalıştırın; sütunları ve özel özellikleri işaretleyin."),
+                    new CmdDef("Renklendir", "Her farklı parçaya rastgele renk verir (aynı parçalar aynı renk).", "Cmd_Renk", "Kullanım: Montaj açıkken çalıştırın."),
+                    new CmdDef("Renk Sil", "Bileşen seviyesindeki renkleri kaldırır.", "Cmd_RenkSil", "Kullanım: Montaj açıkken çalıştırın."),
+                    new CmdDef("Göster", "Gizli bileşenleri gösterir; istenirse bastırılmışları geri yükler.", "Cmd_Goster", "Kullanım: Montaj açıkken çalıştırın."),
+                    new CmdDef("Kütle", "Kütle, hacim, yüzey alanı ve ağırlık merkezi (sac ise açınım da).", "Cmd_Kutle", "Kullanım: Parça açıkken ya da montajda bileşen seçip çalıştırın."),
+                    new CmdDef("Resmi Aç", "Parçanın aynı adlı teknik resmini açar.", "Cmd_CizimAc", "Kullanım: Parça açıkken ya da montajda bileşen seçip çalıştırın."),
+                    new CmdDef("Renkler", "RAL kataloğu: renk seçip parçalara tıklayarak boyayın.", "Cmd_RenkKatalog", "Kullanım: Renk seçin, 'Boyama modu'nu açın, parçalara tıklayın."),
                 }
             },
             new GroupDef
@@ -117,8 +117,8 @@ namespace KolayExpert
                 Id = 6, Title = "Teknik Resim", IconKey = "drw",
                 Cmds = new[]
                 {
-                    new CmdDef("QR Kod Ekle", "Teknik resme özel özelliklerden oluşan QR kod ekler.", "Cmd_QrEkle", "Kullanım: Çizim açıkken çalıştırın; içerik, köşe ve boyutu seçin."),
-                    new CmdDef("Toplu QR Ekle", "Klasördeki tüm teknik resimlere QR kod ekleyip kaydeder.", "Cmd_TopluQr", "Kullanım: Klasörü seçin, QR ayarlarını onaylayın."),
+                    new CmdDef("QR", "Teknik resme özel özelliklerden oluşan QR kod ekler.", "Cmd_QrEkle", "Kullanım: Çizim açıkken çalıştırın; içerik, köşe ve boyutu seçin."),
+                    new CmdDef("Toplu QR", "Klasördeki tüm teknik resimlere QR kod ekleyip kaydeder.", "Cmd_TopluQr", "Kullanım: Klasörü seçin, QR ayarlarını onaylayın."),
                 }
             },
             new GroupDef
@@ -126,8 +126,8 @@ namespace KolayExpert
                 Id = 5, Title = "Araçlar", IconKey = "tol",
                 Cmds = new[]
                 {
-                    new CmdDef("Toplu Kaydet", "Klasördeki tüm SolidWorks dosyalarını yeniden kaydeder (sürüm yükseltme).", "Cmd_TopluKaydet", "Dikkat: Geri alınamaz, önce yedek alın."),
-                    new CmdDef("Klasörü Aç", "Aktif dokümanın (veya seçili bileşenin) klasörünü açar.", "Cmd_KlasorAc", ""),
+                    new CmdDef("Kaydet", "Klasördeki tüm SolidWorks dosyalarını yeniden kaydeder (sürüm yükseltme).", "Cmd_TopluKaydet", "Dikkat: Geri alınamaz, önce yedek alın."),
+                    new CmdDef("Klasör", "Aktif dokümanın (veya seçili bileşenin) klasörünü açar.", "Cmd_KlasorAc", ""),
                     new CmdDef("Ayarlar", "Çıktı klasörleri, DXF seçenekleri, ribbon görünümü ve diğer ayarlar.", "Cmd_Ayarlar", ""),
                     new CmdDef("Hakkında", "KolayExpert sürüm ve komut bilgisi.", "Cmd_Hakkinda", ""),
                 }
