@@ -138,8 +138,24 @@ namespace KolayExpert
 
             try { Application.EnableVisualStyles(); } catch { }
 
-            _cmdMgr = _swApp.GetCommandManager(_cookie);
-            AddCommandManager();
+            Log.Reset();
+            Log.Write("KolayExpert v" + typeof(SwAddin).Assembly.GetName().Version + " yükleniyor");
+            Log.Write("DLL: " + typeof(SwAddin).Assembly.Location);
+            try { Log.Write("SolidWorks: " + _swApp.RevisionNumber()); } catch { }
+
+            try
+            {
+                _cmdMgr = _swApp.GetCommandManager(_cookie);
+                if (_cmdMgr == null) throw new Exception("GetCommandManager null döndü");
+                AddCommandManager();
+                Log.Write("Ribbon ve menüler oluşturuldu");
+            }
+            catch (Exception ex)
+            {
+                Log.Write("HATA: " + ex);
+                MessageBox.Show("KolayExpert menüleri oluşturulamadı:\r\n\r\n" + ex.Message +
+                                "\r\n\r\nAyrıntılar: " + Log.FilePath, AddinTitle, MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
             return true;
         }
 
@@ -172,6 +188,8 @@ namespace KolayExpert
             {
                 int err = 0;
                 CommandGroup cg = _cmdMgr.CreateCommandGroup2(g.Id, AddinTitle + " - " + g.Title, g.Title, g.Title, -1, true, ref err);
+                Log.Write("Grup " + g.Id + " (" + g.Title + "): " + (cg == null ? "OLUŞTURULAMADI, hata kodu " + err : "tamam"));
+                if (cg == null) continue;
 
                 var strip = new string[sizes.Length];
                 var main = new string[sizes.Length];
@@ -188,16 +206,19 @@ namespace KolayExpert
                 {
                     CmdDef c = g.Cmds[i];
                     idx[i] = cg.AddCommandItem2(c.Name, -1, c.Tip, c.ToolTip, i, c.Callback, "", g.Id * 100 + i, menuToolbar);
+                    if (idx[i] < 0) Log.Write("  komut eklenemedi: " + c.Name);
                 }
+                foreach (string f in strip) if (!File.Exists(f)) Log.Write("  ikon dosyası YOK: " + f);
 
                 cg.HasToolbar = true;
                 cg.HasMenu = true;
-                cg.Activate();
+                bool act = cg.Activate();
+                if (!act) Log.Write("  Activate başarısız");
                 _groupIds.Add(g.Id);
 
-                var ids = new int[idx.Length];
-                for (int i = 0; i < idx.Length; i++) ids[i] = cg.get_CommandID(idx[i]);
-                allIds.Add(ids);
+                var ids = new List<int>();
+                for (int i = 0; i < idx.Length; i++) if (idx[i] >= 0) ids.Add(cg.get_CommandID(idx[i]));
+                allIds.Add(ids.ToArray());
             }
 
             int[] docTypes =
@@ -212,6 +233,7 @@ namespace KolayExpert
                 CommandTab tab = _cmdMgr.GetCommandTab(dt, AddinTitle);
                 if (tab != null) { _cmdMgr.RemoveCommandTab(tab); }
                 tab = _cmdMgr.AddCommandTab(dt, AddinTitle);
+                Log.Write("Sekme (doküman tipi " + dt + "): " + (tab == null ? "OLUŞTURULAMADI" : "tamam"));
                 if (tab == null) continue;
 
                 foreach (int[] ids in allIds)
