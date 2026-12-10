@@ -129,7 +129,31 @@ namespace KolayExpert
         // ------------------------------------------------------------------
         //  ISwAddin
         // ------------------------------------------------------------------
+        // DLL belleğe yüklendiği an (SolidWorks nesneyi oluşturduğunda) günlüğe yaz
+        static SwAddin()
+        {
+            Log.Write("---- KolayExpert DLL yüklendi (v" + typeof(SwAddin).Assembly.GetName().Version + ")");
+        }
+
+        public SwAddin()
+        {
+            Log.Write("SwAddin nesnesi oluşturuldu");
+        }
+
         public bool ConnectToSW(object ThisSW, int Cookie)
+        {
+            Log.Write("ConnectToSW çağrıldı");
+            try { return Connect(ThisSW, Cookie); }
+            catch (Exception ex)
+            {
+                Log.Write("ConnectToSW HATA: " + ex);
+                MessageBox.Show("KolayExpert yüklenemedi:\r\n\r\n" + ex.Message + "\r\n\r\nAyrıntılar: " + Log.FilePath,
+                    AddinTitle, MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return true;
+            }
+        }
+
+        private bool Connect(object ThisSW, int Cookie)
         {
             _swApp = (SldWorks)ThisSW;
             _cookie = Cookie;
@@ -138,7 +162,6 @@ namespace KolayExpert
 
             try { Application.EnableVisualStyles(); } catch { }
 
-            Log.Reset();
             Log.Write("KolayExpert v" + typeof(SwAddin).Assembly.GetName().Version + " yükleniyor");
             Log.Write("DLL: " + typeof(SwAddin).Assembly.Location);
             try { Log.Write("SolidWorks: " + _swApp.RevisionNumber()); } catch { }
