@@ -357,6 +357,9 @@ namespace KolayExpert.Core
 
             int oldMulti = Sw.App.GetUserPreferenceIntegerValue((int)swUserPreferenceIntegerValue_e.swDxfMultiSheetOption);
             bool oldMap = Sw.App.GetUserPreferenceToggle((int)swUserPreferenceToggle_e.swDXFDontShowMap);
+            // "Yeni çizim görünüşlerini otomatik ölçekle" seçeneği küçük parçaları 2:1, 5:1 gibi büyütüyor → geçici olarak kapat
+            bool? oldAutoScale = GetAppToggle("swAutomaticScaling3ViewDrawings");
+            SetAppToggle("swAutomaticScaling3ViewDrawings", false);
             try
             {
                 // Antet / sayfa formatı olmayan, 1:1 ölçekli boş sayfa
@@ -382,6 +385,7 @@ namespace KolayExpert.Core
                     !s.DxfBendLines, false);
                 if (flat == null) { D("Açınım görünüşü oluşturulamadı (CreateFlatPatternViewFromModelView3)"); return false; }
                 try { flat.ShowSheetMetalBendNotes = s.DxfBendNotes; } catch { }
+                ForceFullScale(flat);
                 try { D("Görünüşteki büküm çizgisi: " + flat.GetBendLineCount()); } catch (Exception ex) { D("GetBendLineCount hata: " + ex.Message); }
 
                 // 2) Ek görünüşler
@@ -390,6 +394,11 @@ namespace KolayExpert.Core
                 if (s.DxfAddRight) AddModelView(drw, m, config, RightNames, extra);
                 if (s.DxfAddIsometric) AddModelView(drw, m, config, IsoNames, extra);
                 D("Eklenen görünüş   : " + extra.Count + " (üstten/sağdan/izometrik)");
+
+                // Tüm görünüşler kesin 1:1 (sayfa ölçeğine bağlı kalmasın)
+                foreach (View v in extra) ForceFullScale(v);
+                d.EditRebuild3();
+                try { D("Ölçekler          : açınım " + Sw.Num(flat.ScaleDecimal, 3) + string.Concat(extra.Select(v => ", " + Sw.Num(v.ScaleDecimal, 3)))); } catch { }
 
                 // 3) Yerleşim: açınım solda, diğerleri sağa doğru sıralı, dikey ortalı
                 double[] fo = flat.GetOutline() as double[];
@@ -419,6 +428,7 @@ namespace KolayExpert.Core
                 HideSketches(m, shownSketches);
                 Sw.App.SetUserPreferenceIntegerValue((int)swUserPreferenceIntegerValue_e.swDxfMultiSheetOption, oldMulti);
                 Sw.App.SetUserPreferenceToggle((int)swUserPreferenceToggle_e.swDXFDontShowMap, oldMap);
+                if (oldAutoScale.HasValue) SetAppToggle("swAutomaticScaling3ViewDrawings", oldAutoScale.Value);
                 try { Sw.App.CloseDoc(d.GetTitle()); } catch { }   // geçici çizim kaydedilmeden kapanır
             }
         }
@@ -449,6 +459,28 @@ namespace KolayExpert.Core
                 list.Add(v);
                 return;
             }
+        }
+
+        /// <summary>Görünüşü sayfa ölçeğinden ayırıp kesin 1:1 yapar.</summary>
+        private static void ForceFullScale(View v)
+        {
+            if (v == null) return;
+            try { v.UseSheetScale = 0; } catch { }
+            try { v.ScaleRatio = new double[] { 1.0, 1.0 }; } catch { }
+            try { if (Math.Abs(v.ScaleDecimal - 1.0) > 1e-9) v.ScaleDecimal = 1.0; } catch { }
+        }
+
+        /// <summary>Sürüme göre adı değişebilecek sistem seçeneklerini güvenle okur/yazar.</summary>
+        private static bool? GetAppToggle(string enumName)
+        {
+            try { return Sw.App.GetUserPreferenceToggle((int)Enum.Parse(typeof(swUserPreferenceToggle_e), enumName)); }
+            catch { return null; }
+        }
+
+        private static void SetAppToggle(string enumName, bool value)
+        {
+            try { Sw.App.SetUserPreferenceToggle((int)Enum.Parse(typeof(swUserPreferenceToggle_e), enumName), value); }
+            catch { }
         }
 
         private static void MoveViewCenter(View v, double[] outline, double cx, double cy)

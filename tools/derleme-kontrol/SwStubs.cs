@@ -48,7 +48,7 @@ namespace SolidWorks.Interop.sldworks {
  public interface DrawingDoc { object GetSheetNames(); object GetCurrentSheet(); bool SetupSheet5(string n,int ps,int t,double s1,double s2,bool fa,string tn,double w,double h,string pv,bool r);
    View CreateFlatPatternViewFromModelView3(string m,string c,double x,double y,double z,bool hb,bool f); View CreateDrawViewFromModelView3(string m,string v,double x,double y,double z); object GetFirstView(); bool ActivateSheet(string n); void EditSheet(); }
  public interface Sheet { string GetName(); object GetProperties2(); }
- public interface View { object GetOutline(); object Position{get;set;} string ReferencedConfiguration{get;set;} bool ShowSheetMetalBendNotes{get;set;} int GetBendLineCount(); object GetNextView(); ModelDoc2 ReferencedDocument{get;} }
+ public interface View { object GetOutline(); object Position{get;set;} string ReferencedConfiguration{get;set;} bool ShowSheetMetalBendNotes{get;set;} int GetBendLineCount(); object GetNextView(); ModelDoc2 ReferencedDocument{get;} int UseSheetScale{get;set;} object ScaleRatio{get;set;} double ScaleDecimal{get;set;} }
  public interface ModelDocExtension { bool SaveAs(string n,int v,int o,object d,ref int e,ref int w); object CreateMassProperty(); object GetPackAndGo(); object SavePackAndGo(PackAndGo p);
    CustomPropertyManager get_CustomPropertyManager(string c); int GetUserPreferenceInteger(int p,int o); bool SetUserPreferenceToggle(int p,int o,bool v); }
  public interface CustomPropertyManager { object GetNames(); int Get5(string n,bool c,out string v,out string r,out bool w); int Add3(string n,int t,string v,int o); int Delete2(string n); }
