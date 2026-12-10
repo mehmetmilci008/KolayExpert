@@ -77,6 +77,8 @@ Parça, montaj ve çizim dokümanlarında aynı sekme görünür; komutlar ayrı
 
 **Kaldırma:** `kaldir.bat` (yönetici).
 
+**Menüler görünmüyorsa:** klasördeki `tani.bat`'ı çalıştırın; DLL, COM kaydı, SolidWorks eklenti kaydı ve günlük dosyasını kontrol edip `tani.txt` raporu açar.
+
 **Güncelleme (GitHub):** Depoyu bir kez `git clone https://github.com/mehmetmilci008/KolayExpert` ile indirin. Sonraki her güncellemede SolidWorks kapalıyken `guncelle.bat` çalıştırın (son sürümü çeker ve derler). Kayıt yolu değişmediği için `kur.bat`'ı tekrar çalıştırmak gerekmez.
 
 ## Notlar / sınırlamalar
