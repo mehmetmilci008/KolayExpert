@@ -1,0 +1,337 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Runtime.InteropServices;
+using System.Windows.Forms;
+using Microsoft.Win32;
+using SolidWorks.Interop.sldworks;
+using SolidWorks.Interop.swconst;
+using SolidWorks.Interop.swpublished;
+using KolayExpert.Commands;
+using KolayExpert.Core;
+
+namespace KolayExpert
+{
+    /// <summary>
+    /// KolayExpert - SolidWorks eklentisi giriş noktası.
+    /// Ribbon'a "KolayExpert" sekmesini ve 5 komut grubunu ekler.
+    /// </summary>
+    [Guid("f090114f-387e-4286-95d5-3d26dd4f9e4d")]
+    [ComVisible(true)]
+    [ProgId("KolayExpert.SwAddin")]
+    public class SwAddin : ISwAddin
+    {
+        public const string AddinTitle = "KolayExpert";
+        public const string AddinDescription = "Sac metal, toplu dışa aktarım, özellik ve montaj araçları";
+
+        private SldWorks _swApp;
+        private ICommandManager _cmdMgr;
+        private int _cookie;
+        private readonly List<int> _groupIds = new List<int>();
+
+        // ------------------------------------------------------------------
+        //  Komut tanımları
+        // ------------------------------------------------------------------
+        private class CmdDef
+        {
+            public string Name;
+            public string Tip;
+            public string Callback;
+            public string Usage;
+            public CmdDef(string name, string tip, string callback, string usage = "") { Name = name; Tip = tip; Callback = callback; Usage = usage; }
+
+            /// <summary>Fareyle üzerine gelince görünen açıklama: ne yapar + nasıl kullanılır.</summary>
+            public string ToolTip { get { return string.IsNullOrEmpty(Usage) ? Tip : Tip + "\n\n" + Usage; } }
+        }
+
+        private class GroupDef
+        {
+            public int Id;
+            public string Title;
+            public string IconKey;
+            public CmdDef[] Cmds;
+        }
+
+        private static readonly GroupDef[] Groups =
+        {
+            new GroupDef
+            {
+                Id = 1, Title = "Sac Metal", IconKey = "sac",
+                Cmds = new[]
+                {
+                    new CmdDef("Açınım DXF", "Sac parçanın açınımını DXF/DWG olarak kaydeder (büküm çizgileri + görünüşler).", "Cmd_SacDxf", "Kullanım: Sac parçayı açın ya da montajda parçaya tıklayıp çalıştırın."),
+                    new CmdDef("Toplu DXF", "Montajdaki tüm sac parçaların açınımlarını adetleriyle kaydeder.", "Cmd_TopluDxf", "Kullanım: Montaj açıkken çalıştırın. Kalınlık klasörleri ve konfigürasyon seçimi Ayarlar'da."),
+                    new CmdDef("Sac Raporu", "Kalınlık, malzeme, açınım ölçüsü, büküm, kesim boyu ve ağırlık raporu (Excel).", "Cmd_SacRapor", "Kullanım: Montaj veya sac parça açıkken çalıştırın."),
+                    new CmdDef("Kalınlık Özeti", "Malzeme + kalınlık bazında toplam adet, m², kesim metresi ve kg (sac siparişi için).", "Cmd_KalinlikOzeti", "Kullanım: Montaj açıkken çalıştırın; sonuç ekranda gösterilir."),
+                    new CmdDef("Sac Özellik", "Kalınlık, açınım boy/en, büküm sayısı ve kendi özelliklerinizi parçalara yazar.", "Cmd_SacOzellik", "Kullanım: Açılan tabloda yazılacakları işaretleyin; yeni satıra kendi özelliğinizi ekleyin."),
+                    new CmdDef("DXF Adı", "Açınım dosya adında görünecek alanları ve özel özellikleri seçer.", "Cmd_DxfAdi", "Kullanım: Alanları işaretleyip sıralayın, önizlemeye bakıp Tamam deyin."),
+                }
+            },
+            new GroupDef
+            {
+                Id = 2, Title = "Dışa Aktar", IconKey = "exp",
+                Cmds = new[]
+                {
+                    new CmdDef("PDF", "Çizimi tüm sayfalarıyla PDF kaydeder.", "Cmd_Pdf", "Kullanım: Çizim açıkken ya da parça/montajda (aynı adlı çizimi bulur)."),
+                    new CmdDef("DWG", "Çizimi DWG kaydeder (çok sayfalıysa her sayfa ayrı dosya).", "Cmd_Dwg", "Kullanım: Çizim açıkken ya da parça/montajda (aynı adlı çizimi bulur)."),
+                    new CmdDef("STEP", "Aktif parça veya montajı STEP kaydeder.", "Cmd_Step", "Kullanım: Parça/montaj açıkken çalıştırın. AP203/214 Ayarlar'da."),
+                    new CmdDef("Toplu Çizim", "Klasördeki tüm çizimleri PDF / DWG / DXF yapar.", "Cmd_TopluCizim", "Kullanım: Klasörü ve formatları seçin."),
+                    new CmdDef("Toplu STEP", "Montajdaki tüm parçaları (veya klasördeki modelleri) STEP yapar.", "Cmd_TopluStep", "Kullanım: Montaj açıkken çalıştırın ya da klasör seçin."),
+                    new CmdDef("Montajı Topla", "Pack and Go: montajı parça ve çizimleriyle tek klasöre kopyalar.", "Cmd_Topla", "Kullanım: Montaj açıkken çalıştırıp hedef klasörü seçin."),
+                }
+            },
+            new GroupDef
+            {
+                Id = 3, Title = "Özellikler", IconKey = "prp",
+                Cmds = new[]
+                {
+                    new CmdDef("Özellik Editörü", "Özel özellikleri tablo halinde ekler, düzenler, siler.", "Cmd_OzellikEditor", "Kullanım: Doküman açıkken çalıştırın; montajda bileşen seçiliyse onu düzenler."),
+                    new CmdDef("Toplu Özellik", "Montajdaki tüm parçalara aynı özelliği tek seferde yazar.", "Cmd_TopluOzellik", "Kullanım: Montaj açıkken çalıştırın. {DOSYA}, {KONF} etiketleri kullanılabilir."),
+                    new CmdDef("Std. Özellik", "Tanım, Parça No, Malzeme, Ağırlık gibi standart özellikleri eksik olanlara ekler.", "Cmd_StdOzellik", "Kullanım: Liste Ayarlar → Özellikler'den değiştirilebilir. Mevcut değerlere dokunmaz."),
+                }
+            },
+            new GroupDef
+            {
+                Id = 4, Title = "Montaj", IconKey = "asm",
+                Cmds = new[]
+                {
+                    new CmdDef("Malz. Listesi", "Resimli, sütunları seçilebilen malzeme listesi (Excel/CSV).", "Cmd_Bom", "Kullanım: Montaj açıkken çalıştırın; sütunları ve özel özellikleri işaretleyin."),
+                    new CmdDef("Renklendir", "Her farklı parçaya rastgele renk verir (aynı parçalar aynı renk).", "Cmd_Renk", "Kullanım: Montaj açıkken çalıştırın."),
+                    new CmdDef("Renk Sil", "Bileşen seviyesindeki renkleri kaldırır.", "Cmd_RenkSil", "Kullanım: Montaj açıkken çalıştırın."),
+                    new CmdDef("Tümünü Göster", "Gizli bileşenleri gösterir; istenirse bastırılmışları geri yükler.", "Cmd_Goster", "Kullanım: Montaj açıkken çalıştırın."),
+                    new CmdDef("Kütle", "Kütle, hacim, yüzey alanı ve ağırlık merkezi (sac ise açınım da).", "Cmd_Kutle", "Kullanım: Parça açıkken ya da montajda bileşen seçip çalıştırın."),
+                    new CmdDef("Çizimi Aç", "Parçanın aynı adlı teknik resmini açar.", "Cmd_CizimAc", "Kullanım: Parça açıkken ya da montajda bileşen seçip çalıştırın."),
+                    new CmdDef("Renk Kataloğu", "RAL kataloğu: renk seçip parçalara tıklayarak boyayın.", "Cmd_RenkKatalog", "Kullanım: Renk seçin, 'Boyama modu'nu açın, parçalara tıklayın."),
+                }
+            },
+            new GroupDef
+            {
+                Id = 6, Title = "Teknik Resim", IconKey = "drw",
+                Cmds = new[]
+                {
+                    new CmdDef("QR Ekle", "Teknik resme özel özelliklerden oluşan QR kod ekler.", "Cmd_QrEkle", "Kullanım: Çizim açıkken çalıştırın; içerik, köşe ve boyutu seçin."),
+                    new CmdDef("Toplu QR", "Klasördeki tüm teknik resimlere QR kod ekleyip kaydeder.", "Cmd_TopluQr", "Kullanım: Klasörü seçin, QR ayarlarını onaylayın."),
+                }
+            },
+            new GroupDef
+            {
+                Id = 5, Title = "Araçlar", IconKey = "tol",
+                Cmds = new[]
+                {
+                    new CmdDef("Toplu Kaydet", "Klasördeki tüm SolidWorks dosyalarını yeniden kaydeder (sürüm yükseltme).", "Cmd_TopluKaydet", "Dikkat: Geri alınamaz, önce yedek alın."),
+                    new CmdDef("Klasörü Aç", "Aktif dokümanın (veya seçili bileşenin) klasörünü açar.", "Cmd_KlasorAc", ""),
+                    new CmdDef("Ayarlar", "Çıktı klasörleri, DXF seçenekleri, ribbon görünümü ve diğer ayarlar.", "Cmd_Ayarlar", ""),
+                    new CmdDef("Hakkında", "KolayExpert sürüm ve komut bilgisi.", "Cmd_Hakkinda", ""),
+                }
+            },
+        };
+
+        // ------------------------------------------------------------------
+        //  ISwAddin
+        // ------------------------------------------------------------------
+        public bool ConnectToSW(object ThisSW, int Cookie)
+        {
+            _swApp = (SldWorks)ThisSW;
+            _cookie = Cookie;
+            Sw.App = _swApp;
+            _swApp.SetAddinCallbackInfo2(0, this, _cookie);
+
+            try { Application.EnableVisualStyles(); } catch { }
+
+            _cmdMgr = _swApp.GetCommandManager(_cookie);
+            AddCommandManager();
+            return true;
+        }
+
+        public bool DisconnectFromSW()
+        {
+            try { RemoveCommandManager(); } catch { }
+            if (_cmdMgr != null) Marshal.ReleaseComObject(_cmdMgr);
+            _cmdMgr = null;
+            Sw.App = null;
+            if (_swApp != null) Marshal.ReleaseComObject(_swApp);
+            _swApp = null;
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+            GC.Collect();
+            return true;
+        }
+
+        // ------------------------------------------------------------------
+        //  Ribbon / Command Manager
+        // ------------------------------------------------------------------
+        private void AddCommandManager()
+        {
+            string iconDir = Path.Combine(Path.GetDirectoryName(typeof(SwAddin).Assembly.Location), "Icons");
+            int[] sizes = { 20, 32, 40, 64, 96, 128 };
+            int menuToolbar = (int)swCommandItemType_e.swMenuItem | (int)swCommandItemType_e.swToolbarItem;
+
+            var allIds = new List<int[]>();
+
+            foreach (GroupDef g in Groups)
+            {
+                int err = 0;
+                CommandGroup cg = _cmdMgr.CreateCommandGroup2(g.Id, AddinTitle + " - " + g.Title, g.Title, g.Title, -1, true, ref err);
+
+                var strip = new string[sizes.Length];
+                var main = new string[sizes.Length];
+                for (int i = 0; i < sizes.Length; i++)
+                {
+                    strip[i] = Path.Combine(iconDir, g.IconKey + "_" + sizes[i] + ".png");
+                    main[i] = Path.Combine(iconDir, "main_" + sizes[i] + ".png");
+                }
+                cg.IconList = strip;
+                cg.MainIconList = main;
+
+                var idx = new int[g.Cmds.Length];
+                for (int i = 0; i < g.Cmds.Length; i++)
+                {
+                    CmdDef c = g.Cmds[i];
+                    idx[i] = cg.AddCommandItem2(c.Name, -1, c.Tip, c.ToolTip, i, c.Callback, "", g.Id * 100 + i, menuToolbar);
+                }
+
+                cg.HasToolbar = true;
+                cg.HasMenu = true;
+                cg.Activate();
+                _groupIds.Add(g.Id);
+
+                var ids = new int[idx.Length];
+                for (int i = 0; i < idx.Length; i++) ids[i] = cg.get_CommandID(idx[i]);
+                allIds.Add(ids);
+            }
+
+            int[] docTypes =
+            {
+                (int)swDocumentTypes_e.swDocPART,
+                (int)swDocumentTypes_e.swDocASSEMBLY,
+                (int)swDocumentTypes_e.swDocDRAWING
+            };
+
+            foreach (int dt in docTypes)
+            {
+                CommandTab tab = _cmdMgr.GetCommandTab(dt, AddinTitle);
+                if (tab != null) { _cmdMgr.RemoveCommandTab(tab); }
+                tab = _cmdMgr.AddCommandTab(dt, AddinTitle);
+                if (tab == null) continue;
+
+                foreach (int[] ids in allIds)
+                {
+                    CommandTabBox box = tab.AddCommandTabBox();
+                    var textTypes = new int[ids.Length];
+                    for (int i = 0; i < ids.Length; i++)
+                        textTypes[i] = RibbonTextType();
+                    box.AddCommands(ids, textTypes);
+                }
+            }
+        }
+
+        /// <summary>Ayardaki ribbon yazı moduna karşılık gelen SolidWorks değeri.</summary>
+        private static int RibbonTextType()
+        {
+            string name;
+            switch (Settings.Current.RibbonLabels)
+            {
+                case RibbonLabelMode.Yok: name = "swCommandTabButton_NoText"; break;
+                case RibbonLabelMode.Yaninda: name = "swCommandTabButton_TextHorizontal"; break;
+                default: name = "swCommandTabButton_TextBelow"; break;
+            }
+            try { return (int)Enum.Parse(typeof(swCommandTabButtonTextDisplay_e), name); }
+            catch { return (int)swCommandTabButtonTextDisplay_e.swCommandTabButton_TextBelow; }
+        }
+
+        private void RemoveCommandManager()
+        {
+            if (_cmdMgr == null) return;
+            foreach (int id in _groupIds) _cmdMgr.RemoveCommandGroup2(id, true);
+            _groupIds.Clear();
+        }
+
+        // ------------------------------------------------------------------
+        //  Komut geri çağırımları (SolidWorks bu public metotları adıyla çağırır)
+        // ------------------------------------------------------------------
+        private static void Run(Action a)
+        {
+            try { a(); }
+            catch (Exception ex)
+            {
+                MessageBox.Show(Ui.Owner, "Beklenmeyen hata:\r\n\r\n" + ex.Message + "\r\n\r\n" + ex.StackTrace,
+                    AddinTitle, MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        // Sac Metal
+        public void Cmd_SacDxf()        { Run(SheetMetalCommands.ExportActiveFlatPattern); }
+        public void Cmd_TopluDxf()      { Run(SheetMetalCommands.BatchFlatPatternDxf); }
+        public void Cmd_SacRapor()      { Run(SheetMetalCommands.SheetMetalReport); }
+        public void Cmd_KalinlikOzeti() { Run(SheetMetalCommands.ThicknessSummary); }
+        public void Cmd_SacOzellik()    { Run(SheetMetalCommands.WriteSheetMetalProperties); }
+        public void Cmd_DxfAdi()        { Run(SheetMetalCommands.DxfNameEditor); }
+
+        // Dışa aktarım
+        public void Cmd_Pdf()        { Run(ExportCommands.ExportPdf); }
+        public void Cmd_Dwg()        { Run(ExportCommands.ExportDwg); }
+        public void Cmd_Step()       { Run(ExportCommands.ExportStep); }
+        public void Cmd_TopluCizim() { Run(ExportCommands.BatchDrawings); }
+        public void Cmd_TopluStep()  { Run(ExportCommands.BatchStep); }
+        public void Cmd_Topla()      { Run(ExportCommands.PackAndGoCollect); }
+
+        // Özellikler
+        public void Cmd_OzellikEditor() { Run(PropertyCommands.PropertyEditor); }
+        public void Cmd_TopluOzellik()  { Run(PropertyCommands.BatchProperty); }
+        public void Cmd_StdOzellik()    { Run(PropertyCommands.StandardProperties); }
+
+        // Montaj
+        public void Cmd_Bom()     { Run(AssemblyCommands.BillOfMaterials); }
+        public void Cmd_Renk()    { Run(AssemblyCommands.RandomColors); }
+        public void Cmd_RenkSil() { Run(AssemblyCommands.RemoveColors); }
+        public void Cmd_Goster()  { Run(AssemblyCommands.ShowAll); }
+        public void Cmd_Kutle()   { Run(AssemblyCommands.MassReport); }
+        public void Cmd_CizimAc() { Run(AssemblyCommands.OpenDrawing); }
+        public void Cmd_RenkKatalog() { Run(AssemblyCommands.ColorCatalog); }
+
+        // Teknik resim
+        public void Cmd_QrEkle()  { Run(DrawingCommands.AddQr); }
+        public void Cmd_TopluQr() { Run(DrawingCommands.BatchQr); }
+
+        // Araçlar
+        public void Cmd_TopluKaydet() { Run(ToolCommands.BatchResave); }
+        public void Cmd_KlasorAc()    { Run(ToolCommands.OpenFolder); }
+        public void Cmd_Ayarlar()     { Run(ToolCommands.ShowSettings); }
+        public void Cmd_Hakkinda()    { Run(ToolCommands.About); }
+
+        // ------------------------------------------------------------------
+        //  COM kayıt (RegAsm /codebase çalıştırıldığında)
+        // ------------------------------------------------------------------
+        [ComRegisterFunction]
+        public static void RegisterFunction(Type t)
+        {
+            string guid = "{" + t.GUID.ToString() + "}";
+            using (RegistryKey hklm = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64))
+            using (RegistryKey key = hklm.CreateSubKey(@"SOFTWARE\SolidWorks\Addins\" + guid))
+            {
+                key.SetValue(null, 1);
+                key.SetValue("Description", AddinDescription);
+                key.SetValue("Title", AddinTitle);
+            }
+            using (RegistryKey hkcu = RegistryKey.OpenBaseKey(RegistryHive.CurrentUser, RegistryView.Registry64))
+            using (RegistryKey key = hkcu.CreateSubKey(@"Software\SolidWorks\AddInsStartup\" + guid))
+            {
+                key.SetValue(null, 1);
+            }
+        }
+
+        [ComUnregisterFunction]
+        public static void UnregisterFunction(Type t)
+        {
+            string guid = "{" + t.GUID.ToString() + "}";
+            try
+            {
+                using (RegistryKey hklm = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64))
+                    hklm.DeleteSubKey(@"SOFTWARE\SolidWorks\Addins\" + guid, false);
+                using (RegistryKey hkcu = RegistryKey.OpenBaseKey(RegistryHive.CurrentUser, RegistryView.Registry64))
+                    hkcu.DeleteSubKey(@"Software\SolidWorks\AddInsStartup\" + guid, false);
+            }
+            catch { }
+        }
+    }
+}

@@ -1,0 +1,98 @@
+# KolayExpert – SolidWorks Toplu Makro Eklentisi
+
+TekyazExpert tarzında, SolidWorks'ün içinde kendi **"KolayExpert"** ribbon sekmesiyle çalışan C# eklentisi (add-in).
+Parça, montaj ve çizim dokümanlarında aynı sekme görünür; komutlar ayrıca **Araçlar** menüsünde ve araç çubuklarında da yer alır.
+
+## Komutlar (28 adet)
+
+### Sac Metal
+| Komut | Ne yapar |
+|---|---|
+| **Açınım DXF** | Aktif sac parçanın (montajda seçili parçanın) açınımını DXF kaydeder. Kalınlık / malzeme / açınım ölçüsünü gösterir. |
+| **Toplu DXF** | Montajdaki tüm sac parçaların (alt montajlar dahil, konfigürasyon bazında) açınımlarını adetleriyle DXF kaydeder. İstenirse `2mm_DKP` gibi kalınlık klasörlerine ayırır. |
+| **Sac Raporu** | CSV (Excel): parça, konfigürasyon, tanım, adet, malzeme, kalınlık, açınım boy/en, birim/toplam alan, büküm sayısı, dış/iç kesim boyu, birim/toplam ağırlık + malzeme-kalınlık özeti. |
+| **DXF Adı** | Açınım dosya adında görünecek alanları (dosya adı, konfigürasyon, kalınlık, malzeme, adet, tanım) ve **istediğiniz özel özellikleri** işaretleyip sıralarsınız; ayırıcı karakter ve canlı önizleme. |
+| **Kalınlık Özeti** | Malzeme + kalınlık bazında toplam adet, m², kesim metresi, büküm ve kg (sac siparişi için) ekranda. |
+| **Sac Özellik Yaz** | Açılan tabloda hangi özelliklerin yazılacağını seçersiniz; kendi özelliklerinizi (sabit metin veya `{KALINLIK}`, `{BOY}`, `{EN}`, `{BUKUM}`, `{MALZEME}`, `{AGIRLIK}`, `{ALAN}`, `{KESIM}`, `{ADET}`, `{DOSYA}`, `{KONF}`, `{TARIH}` etiketleriyle) ekleyebilirsiniz. Liste hatırlanır. Montajda parça seçiliyse yalnızca ona yazar. |
+
+### Dışa Aktar
+| Komut | Ne yapar |
+|---|---|
+| **PDF** | Aktif çizimi tüm sayfalarıyla PDF yapar. Parça/montajdayken aynı adlı .SLDDRW'yi bulup onu çıkarır. |
+| **DWG** | Aynı mantıkla DWG (çok sayfalıysa her sayfa ayrı dosya). |
+| **STEP** | Aktif parça/montaj → STEP (AP203/214 ayardan). |
+| **Toplu Çizim** | Seçilen klasördeki (isteğe göre alt klasörler dahil) tüm çizimleri PDF / DWG / DXF yapar. |
+| **Toplu STEP** | Montajdaki tüm parçaları (isteğe göre alt montajları) ya da bir klasördeki modelleri STEP yapar. |
+| **Montajı Topla** | Pack and Go: montaj + parçalar (+ istenirse çizimler) tek klasöre. |
+
+### Özellikler
+| Komut | Ne yapar |
+|---|---|
+| **Özellik Editörü** | Dosya geneli veya konfigürasyona özel özellikleri tablo halinde ekle/düzenle/sil. "Standart Satırları Ekle" butonu. |
+| **Toplu Özellik** | Montajdaki tüm parçalara aynı özelliği yazar. `{DOSYA}`, `{DOSYAUZANTI}`, `{KONF}` etiketleri; sadece boş olanlara yazma seçeneği. |
+| **Standart Özellikler** | Tanım, Parça No, Malzeme (`SW-Material@`), Ağırlık (`SW-Mass@`), Çizen, Revizyon... eksik olanları ekler (mevcutlara dokunmaz). |
+
+### Montaj
+| Komut | Ne yapar |
+|---|---|
+| **Malzeme Listesi** | **Resimli Excel** (.xlsx) veya CSV. Sütunları siz seçer ve sıralarsınız: No, Resim, Dosya Adı, Konfigürasyon, Tip, Adet, Tanım, Malzeme, Sac Kalınlık, Açınım, Ağırlıklar, Yol + parçalardaki **tüm özel özellikler**. Seçim hatırlanır. |
+| **Renk Kataloğu** | RAL kataloğu + kendi renkleriniz. 'Boyama modu' açıkken tıkladığınız parça (veya yüz) seçili renge boyanır; bileşen / parça dosyası / yüz seçeneği, renk adını 'Renk' özelliğine yazma. |
+| **Renklendir / Renkleri Sil** | Her farklı parçaya rastgele renk (aynı parçalar aynı renk) / bileşen renklerini kaldırır. |
+| **Tümünü Göster** | Gizli bileşenleri gösterir; istenirse bastırılmışları geri yükler. |
+| **Kütle Raporu** | Kütle, hacim, yüzey alanı, yoğunluk, ağırlık merkezi (+ sac ise kalınlık ve açınım). |
+| **Çizimi Aç** | Aktif / seçili parçanın aynı adlı çizimini açar. |
+
+### Teknik Resim
+| Komut | Ne yapar |
+|---|---|
+| **QR Ekle** | Aktif çizime QR kod ekler. İçerik: `{DOSYA}`, `{YOL}`, `{KONF}`, `{TARIH}`, `{SAYFA}` ve `{P:Özellik}` (çizimdeki modelin özel özellikleri). Köşe, boyut, kenar boşluğu, tüm sayfalar; canlı QR önizleme. |
+| **Toplu QR** | Klasördeki tüm çizimlere QR ekleyip kaydeder. |
+
+### Araçlar
+**Toplu Kaydet** (klasördeki tüm dosyaları güncel sürümle yeniden kaydeder), **Klasörü Aç**, **Ayarlar**, **Hakkında**.
+
+## Ayarlar
+- **Ribbon düğme yazıları:** `Yaninda` (varsayılan: küçük ikon + kısa ad, üçer üçer üst üste), `Yok` (sadece ikon, en az yer), `Altinda` (büyük ikon + ad). Fareyle her ikonun üzerine gelince ne yaptığı ve nasıl kullanıldığı görünür. Değişiklik SolidWorks yeniden başlatılınca uygulanır.
+`Ayarlar` komutu ile (dosya: `%AppData%\KolayExpert\ayarlar.xml`):
+- **Açınım konfigürasyonu:** MontajdaKullanilan / AktifKonfigurasyon / TumKonfigurasyonlar / HerSeferindeSor (tüm konfigürasyonlarda dosya adına otomatik `{KONF}` eklenir)
+- **Rapor formatı:** Excel (resimli) veya CSV, resim boyutu
+- **Çıktı modu:** dosyanın yanına / dosya klasöründe `DXF`, `PDF`, `DWG`, `STEP`, `RAPOR` alt klasörleri / sabit bir klasör
+- **DXF dosya adı şablonu:** `{AD}`, `{KONF}`, `{KALINLIK}`, `{MALZEME}`, `{ADET}`, `{TANIM}` → varsayılan `{AD}_{KALINLIK}mm_{MALZEME}_{ADET}AD`
+- **DXF seçenekleri:** büküm çizgileri, gizli kenarlar, eskizler, yüz birleştirme, kütüphane özellikleri, forming tool, sınırlayıcı kutu
+- CSV ayırıcı (`;` Türkçe Excel için), BOM dışı bileşenleri atlama, özellik adları, STEP protokolü
+
+## Kurulum
+
+**Gerekenler:** Windows, SolidWorks 2016 veya üzeri (64-bit), [.NET SDK](https://dotnet.microsoft.com/download) (6 veya üzeri) **ya da** Visual Studio 2019/2022.
+
+1. Klasörü örn. `C:\KolayExpert` altına çıkarın.
+2. SolidWorks `C:\Program Files\SOLIDWORKS Corp\SOLIDWORKS` dışında kuruluysa `derle.bat` içindeki `SWDIR` satırını düzeltin.
+3. `derle.bat` çalıştırın → `bin\Release\KolayExpert.dll` oluşur.
+   (Visual Studio ile: `KolayExpert.csproj` açın, **Release / x64** derleyin.)
+4. `bin\Release\kur.bat` dosyasına **sağ tık → Yönetici olarak çalıştır**.
+5. SolidWorks'ü açın. **Araçlar → Eklentiler**'de *KolayExpert* işaretli olmalı; ribbon'da **KolayExpert** sekmesi görünür.
+   Sekme görünmezse: ribbon'a sağ tık → Sekmeler → KolayExpert.
+
+**Kaldırma:** `kaldir.bat` (yönetici). **Güncelleme:** SolidWorks kapalıyken yeniden derleyip `kur.bat`.
+
+## Notlar / sınırlamalar
+- Açınım ölçüleri, kesim boyları ve büküm sayısı **kesim listesi özelliklerinden** okunur (İngilizce ve Türkçe SolidWorks adları tanınır). Bulunamazsa açınım geçici açılıp gövde kutusundan **yaklaşık** hesaplanır (raporda "yaklaşık" notu düşülür).
+- Açınım DXF/DWG varsayılan olarak **geçici bir çizim üzerinden** alınır: açınım görünüşü büküm çizgileri açık şekilde 1:1 yerleştirilir, yanına **üstten, sağdan ve izometrik** görünüşler eklenir, dosya kaydedilir ve geçici çizim kaydedilmeden kapatılır. Görünüşler, format (DXF/DWG), boşluk ve büküm notları Ayarlar'dan açılıp kapatılabilir.
+- Bu yöntem herhangi bir nedenle başarısız olursa doğrudan parçadan aktarıma düşülür (parça penceresi açılır ve hemen kapatılır).
+- Geçici çizim için SolidWorks'ün varsayılan çizim şablonu kullanılır (Seçenekler → Varsayılan Şablonlar); antet/sayfa formatı çıktıya eklenmez.
+- Çok gövdeli (multibody) sac parçalarda DXF ilk açınımı alır; her gövde için ayrı DXF gerekiyorsa söyleyin, ekleyelim.
+- Sac raporundaki alan = açınım boy × en (fire dahil değil).
+- Toplu işlemler sırasında **İptal** butonu vardır; işlem bitince günlük penceresinde başarılı/hatalı dosyalar listelenir.
+- Toplu Kaydet geri alınamaz – önce yedek alın.
+
+## Proje yapısı
+```
+SwAddin.cs                 Eklenti giriş noktası, ribbon, komut geri çağırımları, COM kaydı
+Core/Sw.cs                 SolidWorks API yardımcıları (açma/kapama, montaj gezinme, özellikler, birimler)
+Core/SheetMetal.cs         Sac bilgisi okuma (kalınlık, kesim listesi, açınım kutusu) ve DXF dışa aktarım
+Core/Settings.cs           Ayarlar (XML)
+Commands/*.cs              Komut grupları (Sac, Dışa Aktar, Özellik, Montaj, Araçlar)
+UI/*.cs                    Formlar (ilerleme, sonuç, özellik editörü, ayarlar)
+Icons/                     Ribbon ikonları (20–128 px)
+```
+Yeni komut eklemek için: `SwAddin.cs` içindeki `Groups` tablosuna satır + aynı adlı `public void Cmd_...()` metodu, ve ilgili grubun ikon şeridine bir ikon.
