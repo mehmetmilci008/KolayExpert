@@ -10,6 +10,7 @@ SolidWorks için C# (.NET Framework 4.8) eklentisi. Kullanıcı ile iletişim T�
 4. Türkçe, ne değiştiğini anlatan commit mesajıyla `main`'e gönder (kullanıcı revizyonların otomatik olarak GitHub'a gönderilmesini istedi).
 
 ## Notlar
+- `tools/` klasörü csproj'da derlemeden hariç (`<Compile Remove="tools\**" />`). Bu satır silinirse SwStubs.cs gerçek interop türlerini gölgeler ve SolidWorks eklentiyi hiç yüklemez (v1.5–1.5.2 hatası).
 - Gerçek SolidWorks interop DLL'leri depoda yok (lisanslı); derleme kullanıcının bilgisayarında `derle.bat` ile yapılır.
 - Ribbon komutları `SwAddin.cs` → `Groups` tablosu; ikonlar `tools/make_icons.py` ile üretilir (grup şeridindeki ikon sırası komut sırasıyla aynı olmalı).
 - Ayarlar `Core/Settings.cs` (XmlSerializer; listeleri yapıcıda başlatma, null bırak).

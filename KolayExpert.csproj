@@ -36,6 +36,12 @@
     <Reference Include="System.IO.Compression" />
   </ItemGroup>
 
+  <!-- tools\ klasörü yalnızca Linux'ta söz dizimi kontrolü içindir; SwStubs.cs eklentiye ASLA derlenmemeli -->
+  <ItemGroup>
+    <Compile Remove="tools\**" />
+    <None Remove="tools\**" />
+  </ItemGroup>
+
   <ItemGroup>
     <None Include="Icons\*.png" CopyToOutputDirectory="PreserveNewest" />
     <None Include="kur.bat" CopyToOutputDirectory="PreserveNewest" />
