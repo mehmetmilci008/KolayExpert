@@ -47,4 +47,7 @@ echo. >> "%OUT%"
 echo [6] Gunluk dosyasi >> "%OUT%"
 if exist "%APPDATA%\KolayExpert\kolayexpert.log" (type "%APPDATA%\KolayExpert\kolayexpert.log" >> "%OUT%") else (echo   kolayexpert.log YOK - SolidWorks eklentiyi hic yuklememis >> "%OUT%")
 
+echo. >> "%OUT%"
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0tani.ps1" >> "%OUT%" 2>&1
+
 start notepad "%OUT%"
