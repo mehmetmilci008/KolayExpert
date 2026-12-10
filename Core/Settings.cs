@@ -26,7 +26,7 @@ namespace KolayExpert.Core
 
     public enum ReportFormat { Excel, CSV }
 
-    /// <summary>Ribbon düğme yazıları: Yok = sadece ikon (en derli toplu), Yaninda = küçük ikon + sağında kısa ad (3 satır üst üste), Altinda = büyük ikon + altında ad.</summary>
+    /// <summary>Ribbon düğme yazıları: Altinda = büyük ikon + altında ad (varsayılan), Yaninda = küçük ikon + sağında ad, Yok = sadece ikon.</summary>
     public enum RibbonLabelMode { Yok, Yaninda, Altinda }
     public enum QrCorner { SagUst, SagAlt, SolUst, SolAlt }
 
@@ -59,8 +59,8 @@ namespace KolayExpert.Core
     {
         // ---------------- Arayüz ----------------
         [Category("0 - Arayüz"), DisplayName("Ribbon düğme yazıları"),
-         Description("Yok: sadece ikon, ad ve açıklama fareyle üzerine gelince görünür (en az yer kaplar). Yaninda: küçük ikon + sağında kısa ad, üçer üçer üst üste. Altinda: büyük ikon + altında ad. Değişiklik SolidWorks yeniden başlatılınca uygulanır.")]
-        public RibbonLabelMode RibbonLabels { get; set; }
+         Description("Altinda: büyük resimli ikon + altında ad (varsayılan). Yaninda: küçük ikon + sağında ad. Yok: sadece ikon. Açıklama her durumda fareyle üzerine gelince görünür. Değişiklik SolidWorks yeniden başlatılınca uygulanır.")]
+        public RibbonLabelMode RibbonTextMode { get; set; }
 
         // ---------------- Çıktı ----------------
         [Category("1 - Çıktı Klasörü"), DisplayName("Çıktı modu"),
@@ -222,7 +222,7 @@ namespace KolayExpert.Core
 
         public Settings()
         {
-            RibbonLabels = RibbonLabelMode.Yaninda;
+            RibbonTextMode = RibbonLabelMode.Altinda;
             Output = OutputMode.SubFolder;
             FixedFolder = "";
             OpenFolderAfter = true;

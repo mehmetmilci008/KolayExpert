@@ -77,14 +77,14 @@ namespace KolayExpert.Commands
         // ------------------------------------------------------------------
         public static void ShowSettings()
         {
-            RibbonLabelMode before = Settings.Current.RibbonLabels;
+            RibbonLabelMode before = Settings.Current.RibbonTextMode;
             using (var f = new SettingsForm(Settings.Current))
             {
                 if (f.ShowDialog(Ui.Owner) == DialogResult.OK)
                 {
                     f.Result.Save();
                     Ui.Info("Ayarlar kaydedildi.\r\n" + Settings.FilePath +
-                            (f.Result.RibbonLabels != before ? "\r\n\r\nRibbon görünümü SolidWorks yeniden başlatılınca değişecek." : ""));
+                            (f.Result.RibbonTextMode != before ? "\r\n\r\nRibbon görünümü SolidWorks yeniden başlatılınca değişecek." : ""));
                 }
             }
         }

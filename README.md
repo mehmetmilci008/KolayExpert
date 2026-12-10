@@ -3,6 +3,8 @@
 TekyazExpert tarzında, SolidWorks'ün içinde kendi **"KolayExpert"** ribbon sekmesiyle çalışan C# eklentisi (add-in).
 Parça, montaj ve çizim dokümanlarında aynı sekme görünür; komutlar ayrıca **Araçlar** menüsünde ve araç çubuklarında da yer alır.
 
+![KolayExpert ribbon](docs/ribbon.png)
+
 ## Komutlar (28 adet)
 
 ### Sac Metal
@@ -52,7 +54,7 @@ Parça, montaj ve çizim dokümanlarında aynı sekme görünür; komutlar ayrı
 **Toplu Kaydet** (klasördeki tüm dosyaları güncel sürümle yeniden kaydeder), **Klasörü Aç**, **Ayarlar**, **Hakkında**.
 
 ## Ayarlar
-- **Ribbon düğme yazıları:** `Yaninda` (varsayılan: küçük ikon + kısa ad, üçer üçer üst üste), `Yok` (sadece ikon, en az yer), `Altinda` (büyük ikon + ad). Fareyle her ikonun üzerine gelince ne yaptığı ve nasıl kullanıldığı görünür. Değişiklik SolidWorks yeniden başlatılınca uygulanır.
+- **Ribbon düğme yazıları:** `Altinda` (varsayılan: büyük resimli ikon, adı altında), `Yaninda` (küçük ikon + ad), `Yok` (sadece ikon). Fareyle her ikonun üzerine gelince ne yaptığı ve nasıl kullanıldığı görünür. Değişiklik SolidWorks yeniden başlatılınca uygulanır.
 `Ayarlar` komutu ile (dosya: `%AppData%\KolayExpert\ayarlar.xml`):
 - **Açınım konfigürasyonu:** MontajdaKullanilan / AktifKonfigurasyon / TumKonfigurasyonlar / HerSeferindeSor (tüm konfigürasyonlarda dosya adına otomatik `{KONF}` eklenir)
 - **Rapor formatı:** Excel (resimli) veya CSV, resim boyutu
