@@ -73,7 +73,9 @@ Parça, montaj ve çizim dokümanlarında aynı sekme görünür; komutlar ayrı
 5. SolidWorks'ü açın. **Araçlar → Eklentiler**'de *KolayExpert* işaretli olmalı; ribbon'da **KolayExpert** sekmesi görünür.
    Sekme görünmezse: ribbon'a sağ tık → Sekmeler → KolayExpert.
 
-**Kaldırma:** `kaldir.bat` (yönetici). **Güncelleme:** SolidWorks kapalıyken yeniden derleyip `kur.bat`.
+**Kaldırma:** `kaldir.bat` (yönetici).
+
+**Güncelleme (GitHub):** Depoyu bir kez `git clone https://github.com/mehmetmilci008/KolayExpert` ile indirin. Sonraki her güncellemede SolidWorks kapalıyken `guncelle.bat` çalıştırın (son sürümü çeker ve derler). Kayıt yolu değişmediği için `kur.bat`'ı tekrar çalıştırmak gerekmez.
 
 ## Notlar / sınırlamalar
 - Açınım ölçüleri, kesim boyları ve büküm sayısı **kesim listesi özelliklerinden** okunur (İngilizce ve Türkçe SolidWorks adları tanınır). Bulunamazsa açınım geçici açılıp gövde kutusundan **yaklaşık** hesaplanır (raporda "yaklaşık" notu düşülür).
@@ -94,5 +96,7 @@ Core/Settings.cs           Ayarlar (XML)
 Commands/*.cs              Komut grupları (Sac, Dışa Aktar, Özellik, Montaj, Araçlar)
 UI/*.cs                    Formlar (ilerleme, sonuç, özellik editörü, ayarlar)
 Icons/                     Ribbon ikonları (20–128 px)
+tools/make_icons.py        İkon üretici (Python + Pillow)
+tools/derleme-kontrol/     SolidWorks olmadan söz dizimi kontrolü (Mono + API taslağı)
 ```
 Yeni komut eklemek için: `SwAddin.cs` içindeki `Groups` tablosuna satır + aynı adlı `public void Cmd_...()` metodu, ve ilgili grubun ikon şeridine bir ikon.
