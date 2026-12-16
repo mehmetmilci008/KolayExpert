@@ -468,14 +468,26 @@ namespace KolayMaliyet
         public SatinAlmaKalemi SatinAlmaBul(ParcaVerisi p)
         {
             SatinAlmaKalemi k;
+            string kod = StokKodu(p.Ad);
+            if (kod != null && ay.SatinAlma.TryGetValue(kod, out k)) return k;
             if (ay.SatinAlma.TryGetValue(p.Ad + "|" + p.Konfig, out k)) return k;
             if (ay.SatinAlma.TryGetValue(p.Ad, out k)) return k;
             if (!string.IsNullOrEmpty(p.Aciklama) && ay.SatinAlma.TryGetValue(p.Aciklama, out k)) return k;
             return null;
         }
 
+        /// <summary>Dosya adının başındaki stok kodu (ör. "SCVT0008 CİVATA..." -> "SCVT0008"), yoksa null.</summary>
+        public static string StokKodu(string ad)
+        {
+            if (string.IsNullOrEmpty(ad)) return null;
+            System.Text.RegularExpressions.Match m = System.Text.RegularExpressions.Regex.Match(ad.Trim(), @"^([A-Za-zÇĞİÖŞÜçğıöşü]{3,5}\d{3,6})(?=\s|_|-|$)");
+            return m.Success ? m.Groups[1].Value.ToUpperInvariant() : null;
+        }
+
         public static string SatinAlmaAnahtari(ParcaVerisi p)
         {
+            string kod = StokKodu(p.Ad);
+            if (kod != null) return kod;
             return p.Toolbox && !string.IsNullOrEmpty(p.Konfig) ? p.Ad + "|" + p.Konfig : p.Ad;
         }
 

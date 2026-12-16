@@ -29,6 +29,23 @@ namespace KolayMaliyet
             return varsayilan;
         }
 
+        /// <summary>
+        /// Kullanıcının yazdığı fiyat: "1.250", "1.250,50", "125 TL", "12,5 USD", "€ 40" gibi yazımları kabul eder.
+        /// </summary>
+        public static double FiyatOku(string s, out string paraBirimi)
+        {
+            paraBirimi = "TL";
+            if (string.IsNullOrWhiteSpace(s)) return double.NaN;
+            string k = s.ToLowerInvariant();
+            if (k.Contains("usd") || k.Contains("$") || k.Contains("dolar")) paraBirimi = "USD";
+            else if (k.Contains("eur") || k.Contains("€") || k.Contains("avro") || k.Contains("euro")) paraBirimi = "EUR";
+            string sayi = Regex.Replace(s, @"[^0-9.,\-]", "");
+            if (sayi.Length == 0) return double.NaN;
+            // Sadece noktalı binlik yazımı: 1.250 / 12.500 / 1.250.000
+            if (Regex.IsMatch(sayi, @"^[1-9]\d{0,2}(\.\d{3})+$")) sayi = sayi.Replace(".", "");
+            return Oku(sayi, double.NaN);
+        }
+
         public static string Yaz(double d, int basamak)
         {
             return d.ToString("N" + basamak, TR);

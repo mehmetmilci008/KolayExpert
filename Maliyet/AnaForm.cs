@@ -62,6 +62,7 @@ namespace KolayMaliyet
             ts.Items.Add(new ToolStripSeparator());
             Ekle(ts, "Yeniden Hesapla", delegate { AyarlariYenile(); });
             Ekle(ts, "Fiyatları Kaydet", delegate { FiyatlariKaydet(); });
+            Ekle(ts, "Fiyat Listesi (Excel)", delegate { FiyatListesiAc(); });
             ts.Items.Add(new ToolStripSeparator());
             Ekle(ts, "Excel'e Aktar (CSV)", delegate { CsvAktar(); });
             Ekle(ts, "HTML Rapor", delegate { HtmlRapor(); });
@@ -172,7 +173,13 @@ namespace KolayMaliyet
             Load += delegate { try { sc.SplitterDistance = (int)(sc.Height * 0.66); } catch { } };
         }
 
-        static void Ekle(ToolStrip ts, string ad, EventHandler h) { ToolStripButton b = new ToolStripButton(ad); b.Click += h; ts.Items.Add(b); }
+        void Ekle(ToolStrip ts, string ad, EventHandler h)
+        {
+            ToolStripButton b = new ToolStripButton(ad);
+            // Araç çubuğu odak almadığı için hücrede yazılmakta olan değer önce işlensin
+            b.Click += delegate(object s, EventArgs e) { try { if (grid != null && grid.IsCurrentCellInEditMode) grid.EndEdit(); } catch { } h(s, e); };
+            ts.Items.Add(b);
+        }
         static Label Etiket(string s) { Label l = new Label(); l.Text = s; l.AutoSize = true; l.Margin = new Padding(3, 4, 3, 0); return l; }
         static TextBox Kutu(string s, int w) { TextBox t = new TextBox(); t.Text = s; t.Width = w; t.TextAlign = HorizontalAlignment.Right; return t; }
         void Sutun(string ad, string baslik, int w, bool salt)
@@ -286,7 +293,11 @@ namespace KolayMaliyet
             if (s.FiyatEksik) renk = Color.FromArgb(255, 245, 170);
             else if (s.Tip == Tipler.HARIC) renk = Color.FromArgb(235, 235, 235);
             foreach (DataGridViewCell c in row.Cells) if (c.OwningColumn.Name != C_ISC) c.Style.BackColor = renk;
-            if (s.Tip == Tipler.SATINALMA) row.Cells[C_SARF].Style.BackColor = s.FiyatEksik ? Color.FromArgb(255, 220, 120) : Color.FromArgb(235, 245, 255);
+            if (s.Tip == Tipler.SATINALMA)
+            {
+                row.Cells[C_SARF].Style.BackColor = s.FiyatEksik ? Color.FromArgb(255, 220, 120) : Color.FromArgb(235, 245, 255);
+                row.Cells[C_SARF].ToolTipText = s.FiyatEksik ? "Birim fiyatı buraya yazıp Enter'a basın (ör. 125  /  1.250,50  /  12 USD). Otomatik kaydedilir." : "";
+            }
             yukleniyor = eski;
         }
 
@@ -312,15 +323,25 @@ namespace KolayMaliyet
             }
             else if (col == C_SARF && k.S.Tip == Tipler.SATINALMA)
             {
-                double f = Sayi.Oku(sv, double.NaN);
-                if (!double.IsNaN(f))
+                string pb;
+                double f = Sayi.FiyatOku(sv, out pb);
+                if (!double.IsNaN(f) && f >= 0)
                 {
                     SatinAlmaKalemi sk = new SatinAlmaKalemi();
-                    sk.Anahtar = Hesaplayici.SatinAlmaAnahtari(k.P); sk.Fiyat = f; sk.ParaBirimi = "TL"; sk.Aciklama = k.P.Aciklama;
+                    sk.Anahtar = Hesaplayici.SatinAlmaAnahtari(k.P); sk.Fiyat = f; sk.ParaBirimi = pb;
+                    sk.Aciklama = string.IsNullOrEmpty(k.P.Aciklama) ? k.P.Ad : k.P.Aciklama;
                     ay.SatinAlma[sk.Anahtar] = sk;
-                    k.S = hes.Hesapla(k.P, k.ElleTip);
-                    lblDurum.Text = "Fiyat girildi. Kalıcı olması için 'Fiyatları Kaydet'e basın.";
+                    // Aynı stok koduna/dosyaya sahip diğer satırlar da bu fiyatı alsın
+                    foreach (DataGridViewRow r in grid.Rows)
+                    {
+                        Kalem d = r.Tag as Kalem;
+                        if (d == null || d.S.Tip != Tipler.SATINALMA) continue;
+                        if (d == k || Hesaplayici.SatinAlmaAnahtari(d.P) == sk.Anahtar) { d.S = hes.Hesapla(d.P, d.ElleTip); if (r != row) SatirYaz(r); }
+                    }
+                    try { ay.SatinAlmaKaydet(); lblDurum.Text = sk.Anahtar + " fiyatı kaydedildi: " + Sayi.Yaz(f, 2) + " " + pb; }
+                    catch (Exception ex) { lblDurum.Text = "Fiyat girildi ama dosyaya kaydedilemedi: " + ex.Message; }
                 }
+                else lblDurum.Text = "Fiyat anlaşılamadı: '" + sv + "'. Örnek: 125  veya  1.250,50  veya  12 USD";
             }
             SatirYaz(row);
             OzetGuncelle();
@@ -507,6 +528,12 @@ namespace KolayMaliyet
         {
             try { ay.SatinAlmaKaydet(); MessageBox.Show("Satın alma fiyatları kaydedildi:\r\n" + ay.SatinAlmaYolu, "KolayMaliyet"); }
             catch (Exception ex) { MessageBox.Show("Kaydedilemedi: " + ex.Message); }
+        }
+
+        void FiyatListesiAc()
+        {
+            try { ay.SatinAlmaKaydet(); Process.Start(ay.SatinAlmaYolu); Durum("Fiyat listesi açıldı. Düzenleyip kaydettikten sonra 'Yeniden Hesapla'ya basın."); }
+            catch (Exception ex) { MessageBox.Show(this, "Açılamadı: " + ex.Message, "KolayMaliyet"); }
         }
 
         void AyarlariYenile()
