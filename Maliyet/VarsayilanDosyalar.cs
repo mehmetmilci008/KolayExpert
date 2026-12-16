@@ -89,14 +89,22 @@ BaglamaSuresi_dk=3
 MaxMatkapCapi_mm=32
 KesmeKalemGenisligi_mm=3
 KesmeIlerlemesi_mm_dev=0.08
-; Stok çubuk: çapa eklenecek toplam pay ve boy payı (alın + testere)
+; Stok çubuk: çapa eklenecek toplam pay (boy payı [KesimBoyu] bölümünde)
 StokCapPayi_mm=3
-StokBoyPayi_mm=6
+; Stok testereyle kesim boyunda geliyorsa 0 (tornada kesme operasyonu yok), çubuktan tornada kesiliyorsa 1
+TornadaKesme=0
 IncePasoPayi_mm=0.3
 ; Çapta bu değerden küçük derinlikler (ör. pah, çok sığ basamak) kaba pasoya sokulmaz
 MinKabaDerinlik_mm=0.2
 StandartCaplar=6 8 10 12 14 16 18 20 22 25 28 30 32 35 38 40 42 45 50 55 60 65 70 75 80 85 90 100 110 120 130 140 150 160 170 180 200 220 250 280 300
 FireOrani=0.03
+
+[KesimBoyu]
+; Dairesel mil ve borularda kesim boyu = parça boyu + pay
+; Çap sınırın altında/eşitse küçük pay, üstündeyse büyük pay. Örnek: 900 mm, Ø50 -> 903 mm
+CapSiniri_mm=100
+KucukCapPayi_mm=3
+BuyukCapPayi_mm=6
 
 [CNC_Freze]
 MilGucu_kW=15
@@ -169,6 +177,16 @@ MIG_TelFiyati_TL_kg=120
 ; Gaz fiyatı TL/litre (ör. 10 m3 argon tüpü fiyatı / 10000)
 GazFiyati_TL_L=0.25
 TelVerimi=0.95
+
+[InternetFiyat]
+; Satın alma parçaları için internetten tahmini fiyat (program her seferinde onay sorar)
+; Kaynak: Ad | arama adresi ({q} = arama metni). Site yapısı değişirse buradan değiştirin/ekleyin.
+Kaynak1=Akakçe|https://www.akakce.com/arama/?q={q}
+Kaynak2=n11|https://www.n11.com/arama?q={q}
+Kaynak3=Yandex Alışveriş|https://yandex.com.tr/shopping/search?text={q}
+; İlan fiyatları KDV dahildir; maliyette KDV hariç kullanmak için 1
+KDVDus=1
+KDVOrani=0.20
 
 [Dokum]
 ; Döküm parçalarda kaba işleme payı: parça hacminin bu oranı talaş olarak kaldırılır (frezede)

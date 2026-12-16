@@ -11,7 +11,7 @@ using SolidWorks.Interop.sldworks;
 
 namespace KolayMaliyet
 {
-    public class AnaForm : Form
+    public partial class AnaForm : Form
     {
         SldWorks sw;
         Ayarlar ay;
@@ -63,6 +63,7 @@ namespace KolayMaliyet
             Ekle(ts, "Yeniden Hesapla", delegate { AyarlariYenile(); });
             Ekle(ts, "Fiyatları Kaydet", delegate { FiyatlariKaydet(); });
             Ekle(ts, "Fiyat Listesi (Excel)", delegate { FiyatListesiAc(); });
+            FiltreAracCubugu(ts);
             ts.Items.Add(new ToolStripSeparator());
             Ekle(ts, "Excel'e Aktar (CSV)", delegate { CsvAktar(); });
             Ekle(ts, "HTML Rapor", delegate { HtmlRapor(); });
@@ -91,7 +92,7 @@ namespace KolayMaliyet
             grid.AllowUserToAddRows = false; grid.AllowUserToDeleteRows = false;
             grid.RowHeadersVisible = false;
             grid.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
-            grid.MultiSelect = false;
+            grid.MultiSelect = true;
             grid.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.None;
             grid.BackgroundColor = Color.White;
             grid.EditMode = DataGridViewEditMode.EditOnEnter;
@@ -102,7 +103,7 @@ namespace KolayMaliyet
             Sutun(C_ADET, "Adet", 45, true);
             DataGridViewComboBoxColumn ct = new DataGridViewComboBoxColumn();
             ct.Name = C_TIP; ct.HeaderText = "İmalat tipi"; ct.Width = 95; ct.FlatStyle = FlatStyle.Flat;
-            ct.Items.AddRange(Tipler.Hepsi);
+            ct.Items.AddRange(Tipler.Hepsi); ct.SortMode = DataGridViewColumnSortMode.Programmatic;
             grid.Columns.Add(ct);
             Sutun(C_MALZ, "Malzeme", 140, true);
             Sutun(C_STOK, "Stok / ham ölçü", 190, true);
@@ -120,6 +121,7 @@ namespace KolayMaliyet
             grid.Columns[C_ISC].DefaultCellStyle.BackColor = Color.FromArgb(235, 245, 255);
             grid.Columns[C_TOP].DefaultCellStyle.Font = new Font("Segoe UI", 9f, FontStyle.Bold);
             grid.SelectionChanged += delegate { DetayGoster(); };
+            grid.ColumnHeaderMouseClick += BaslikTiklandi;
             grid.CellValueChanged += GridHucreDegisti;
             grid.CurrentCellDirtyStateChanged += delegate { if (grid.IsCurrentCellDirty && grid.CurrentCell is DataGridViewComboBoxCell) grid.CommitEdit(DataGridViewDataErrorContexts.Commit); };
             grid.DataError += delegate(object s, DataGridViewDataErrorEventArgs e) { e.ThrowException = false; };
@@ -133,15 +135,19 @@ namespace KolayMaliyet
             miKlasor.Click += delegate { if (menuKalem != null) KlasoruAc(menuKalem); };
             satirMenu.Items.Add(miAc);
             satirMenu.Items.Add(miKlasor);
+            SatirMenusuTopluTip(satirMenu);
             grid.CellMouseDown += delegate(object s, DataGridViewCellMouseEventArgs e)
             {
                 if (e.Button != MouseButtons.Right || e.RowIndex < 0) return;
                 Kalem k = grid.Rows[e.RowIndex].Tag as Kalem;
                 if (k == null) return;
                 if (grid.IsCurrentCellInEditMode) grid.EndEdit();
-                grid.ClearSelection();
-                grid.Rows[e.RowIndex].Selected = true;
-                try { grid.CurrentCell = grid.Rows[e.RowIndex].Cells[C_AD]; } catch { }
+                if (!grid.Rows[e.RowIndex].Selected)
+                {
+                    grid.ClearSelection();
+                    grid.Rows[e.RowIndex].Selected = true;
+                    try { grid.CurrentCell = grid.Rows[e.RowIndex].Cells[C_AD]; } catch { }
+                }
                 menuKalem = k;
                 miAc.Text = "SolidWorks'te aç:  " + k.P.Ad + (string.IsNullOrEmpty(k.P.Konfig) ? "" : "  [" + k.P.Konfig + "]");
                 satirMenu.Show(Cursor.Position);
@@ -156,7 +162,7 @@ namespace KolayMaliyet
             sc.Panel1.Controls.Add(grid);
             sc.Panel2.Controls.Add(txtDetay);
 
-            Panel alt = new Panel(); alt.Dock = DockStyle.Bottom; alt.Height = 52;
+            Panel alt = new Panel(); alt.Dock = DockStyle.Bottom; alt.Height = 68;
             lblOzet = new Label(); lblOzet.Dock = DockStyle.Fill; lblOzet.Font = new Font("Segoe UI", 10f, FontStyle.Bold);
             lblOzet.TextAlign = ContentAlignment.MiddleLeft; lblOzet.Padding = new Padding(8, 0, 0, 0);
             Panel durumP = new Panel(); durumP.Dock = DockStyle.Bottom; durumP.Height = 20;
@@ -185,7 +191,7 @@ namespace KolayMaliyet
         void Sutun(string ad, string baslik, int w, bool salt)
         {
             DataGridViewTextBoxColumn c = new DataGridViewTextBoxColumn();
-            c.Name = ad; c.HeaderText = baslik; c.Width = w; c.ReadOnly = salt; c.SortMode = DataGridViewColumnSortMode.NotSortable;
+            c.Name = ad; c.HeaderText = baslik; c.Width = w; c.ReadOnly = salt; c.SortMode = DataGridViewColumnSortMode.Programmatic;
             grid.Columns.Add(c);
         }
 
@@ -249,12 +255,16 @@ namespace KolayMaliyet
             Durum(string.Format("{0}: {1} farklı kalem, {2} adet parça, {3} sn'de incelendi.{4}", montajAdi, kalemler.Count, toplamAdet,
                 Sayi.Yaz(sure.Elapsed.TotalSeconds, 1), uyarilar.Count > 0 ? "  " + uyarilar.Count + " uyarı (detay alanında)" : ""));
             if (uyarilar.Count > 0) txtDetay.Text = "UYARILAR:\r\n" + string.Join("\r\n", uyarilar.ToArray());
+            InternetFiyatSor(false);
         }
 
         void TabloDoldur()
         {
             yukleniyor = true;
+            filtreler.Clear(); siraSutun = null;
             grid.Rows.Clear();
+            foreach (DataGridViewColumn c in grid.Columns) { c.HeaderText = c.HeaderText.TrimEnd(' ', '⧩'); c.HeaderCell.SortGlyphDirection = SortOrder.None; c.HeaderCell.Style.BackColor = Color.Empty; }
+            grid.EnableHeadersVisualStyles = true;
             int no = 1;
             foreach (Kalem k in kalemler)
             {
@@ -295,7 +305,7 @@ namespace KolayMaliyet
             foreach (DataGridViewCell c in row.Cells) if (c.OwningColumn.Name != C_ISC) c.Style.BackColor = renk;
             if (s.Tip == Tipler.SATINALMA)
             {
-                row.Cells[C_SARF].Style.BackColor = s.FiyatEksik ? Color.FromArgb(255, 220, 120) : Color.FromArgb(235, 245, 255);
+                row.Cells[C_SARF].Style.BackColor = s.FiyatEksik ? Color.FromArgb(255, 220, 120) : s.InternetFiyati ? Color.FromArgb(205, 240, 205) : Color.FromArgb(235, 245, 255);
                 row.Cells[C_SARF].ToolTipText = s.FiyatEksik ? "Birim fiyatı buraya yazıp Enter'a basın (ör. 125  /  1.250,50  /  12 USD). Otomatik kaydedilir." : "";
             }
             yukleniyor = eski;
@@ -374,6 +384,12 @@ namespace KolayMaliyet
             lblOzet.Text = string.Format("GENEL TOPLAM: {0} TL     |  Malzeme {1}  •  Satın alma {2}  •  Elektrik {3} ({4} kWh)  •  Sarf/fason {5}  •  İşçilik {6}  |  Tezgah {7} saat{8}",
                 Sayi.Yaz(top, 2), Sayi.Yaz(mal, 2), Sayi.Yaz(satin, 2), Sayi.Yaz(enerji, 2), Sayi.Yaz(kwh, 1), Sayi.Yaz(sarf, 2),
                 Sayi.Yaz(isc + ek, 2), Sayi.Yaz(dk / 60, 2), eksik > 0 ? "   |  ⚠ " + eksik + " kalemde fiyat eksik (sarı)" : "");
+            if (FiltreVar)
+            {
+                double gt = 0; int gn = 0;
+                foreach (Kalem k in GorunenKalemler()) { gt += k.Toplam; gn++; }
+                lblOzet.Text += string.Format("\r\nFİLTRELİ GÖRÜNEN: {0} kalem, {1} TL", gn, Sayi.Yaz(gt, 2));
+            }
             lblOzet.ForeColor = eksik > 0 ? Color.DarkRed : Color.DarkGreen;
         }
 
@@ -564,7 +580,7 @@ namespace KolayMaliyet
             if (yol == null) return;
             StringBuilder sb = new StringBuilder();
             sb.AppendLine("Parça;Konfig;Adet;Tip;Malzeme;Stok;Stok kg;Malzeme TL;Tezgah dk;kWh;Elektrik TL;Sarf/Fason/Satın alma TL;İşçilik TL;Birim TL;Toplam TL");
-            foreach (Kalem k in kalemler)
+            foreach (Kalem k in GorunenKalemler())
             {
                 Sonuc s = k.S;
                 sb.AppendLine(string.Join(";", new string[] {
@@ -584,7 +600,7 @@ namespace KolayMaliyet
             if (kalemler.Count == 0) { MessageBox.Show("Önce analiz yapın."); return; }
             string yol = DosyaSor("HTML|*.html", "html");
             if (yol == null) return;
-            File.WriteAllText(yol, Rapor.Html(montajAdi, kalemler, ay, Sayi.Oku(txtEkIscilik.Text, 0)), new UTF8Encoding(true));
+            File.WriteAllText(yol, Rapor.Html(montajAdi + (FiltreVar ? " (filtreli)" : ""), GorunenKalemler(), ay, Sayi.Oku(txtEkIscilik.Text, 0)), new UTF8Encoding(true));
             try { Process.Start(yol); } catch { }
         }
     }

@@ -210,6 +210,7 @@ namespace KolayMaliyet
             Directory.CreateDirectory(klasor);
             VarsayilanDosyalar.Olustur(klasor);
             a.Ini = Ini.Yukle(a.IniYolu);
+            a.EksikAyarlariEkle();
             a.MalzemeleriOku();
             a.LazerOku();
             a.SatinAlmaOku();
@@ -217,6 +218,36 @@ namespace KolayMaliyet
             a.USD = a.Ini.Sayi("Kur", "USD", 0);
             a.EUR = a.Ini.Sayi("Kur", "EUR", 0);
             return a;
+        }
+
+        /// <summary>Eski sürümde oluşmuş ayarlar.ini'ye yeni sürümün ayarlarını ekler (mevcut değerlere dokunmaz).</summary>
+        void EksikAyarlariEkle()
+        {
+            string[][] yeni = {
+                new[] { "KesimBoyu", "CapSiniri_mm", "100" },
+                new[] { "KesimBoyu", "KucukCapPayi_mm", "3" },
+                new[] { "KesimBoyu", "BuyukCapPayi_mm", "6" },
+                new[] { "CNC_Torna", "TornadaKesme", "0" },
+                new[] { "InternetFiyat", "Kaynak1", "Akakçe|https://www.akakce.com/arama/?q={q}" },
+                new[] { "InternetFiyat", "Kaynak2", "n11|https://www.n11.com/arama?q={q}" },
+                new[] { "InternetFiyat", "Kaynak3", "Yandex Alışveriş|https://yandex.com.tr/shopping/search?text={q}" },
+                new[] { "InternetFiyat", "KDVDus", "1" },
+                new[] { "InternetFiyat", "KDVOrani", "0.20" },
+            };
+            try
+            {
+                // Kaynak satırlarından biri bile varsa kullanıcının listesine dokunma
+                bool kaynakVardi = Ini.Anahtarlar("InternetFiyat").Exists(delegate(string x) { return x.StartsWith("Kaynak", StringComparison.OrdinalIgnoreCase); });
+                foreach (string[] y in yeni)
+                {
+                    if (kaynakVardi && y[0] == "InternetFiyat" && y[1].StartsWith("Kaynak")) continue;
+                    if (Ini.Al(y[0], y[1], null) == null) Ini.Yaz(y[0], y[1], y[2]);
+                }
+                // v1.7'deki tek boy payı artık kullanılmıyor (çapa göre [KesimBoyu])
+                string eski = Ini.Al("CNC_Torna", "StokBoyPayi_mm", null);
+                if (eski != null && !eski.StartsWith("kullan")) Ini.Yaz("CNC_Torna", "StokBoyPayi_mm", "kullanilmiyor - kesim payi [KesimBoyu] bolumunde");
+            }
+            catch { }
         }
 
         public double S(string bolum, string anahtar, double varsayilan) { return Ini.Sayi(bolum, anahtar, varsayilan); }

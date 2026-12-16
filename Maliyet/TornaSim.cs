@@ -54,6 +54,7 @@ namespace KolayMaliyet
         public double MaxDevir, MilGucuKW, Verim;
         public double HizliMdk, TakimDegSn, Yanasma, IncePay, MinKabaDerinlik;
         public double MaxMatkap, KesmeGenislik, KesmeF;
+        public bool CubuktanKes;   // false: stok testereyle kesim boyunda gelir, tornada kesme yok
         public double BaglamaDk;
     }
 
@@ -229,6 +230,8 @@ namespace KolayMaliyet
             }
 
             // ------------------------------------------------ 5) Kesme (parça boyu çubuktan ayrılır)
+            if (p.CubuktanKes)
+            {
             Operasyon kes = new Operasyon();
             kes.Ad = "Kesme (çubuktan ayırma)";
             double rKesIc = Math.Min(d.Rb[n - 1], d.Rb[0]);
@@ -237,6 +240,7 @@ namespace KolayMaliyet
             kes.Hacim = Math.PI * (Rs * Rs - rKesIc * rKesIc) * p.KesmeGenislik;
             kes.Paso = 1;
             s.Ops.Add(kes);
+            }
 
             // ------------------------------------------------ bağlama sayısı
             // Profil her iki uçtan da işleniyorsa (her iki uçta da Rmax'tan küçük çap var) parça çevrilir.

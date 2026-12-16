@@ -29,6 +29,7 @@ namespace KolayMaliyet
         public double SarfTL;          // gaz, tel, fason kesim/büküm, satın alma bedeli
         public double IscilikTL;       // elle girilir
         public bool FiyatEksik;
+        public bool InternetFiyati;    // fiyat internetten tahmini çekildi
         public string Detay = "";
 
         public double BirimTL { get { return Guvenli(MalzemeTL) + Guvenli(EnerjiTL) + Guvenli(SarfTL) + Guvenli(IscilikTL); } }
@@ -107,6 +108,35 @@ namespace KolayMaliyet
             return s;
         }
 
+        /// <summary>
+        /// Dairesel mil ve borularda kesim boyu payı: çap sınırı (varsayılan Ø100) ve altı +3 mm, üstü +6 mm.
+        /// Örnek: 900 mm, Ø50 -> 903 mm kesim boyu.
+        /// </summary>
+        public double KesimPayi(double capMm)
+        {
+            const string B = "KesimBoyu";
+            double sinir = ay.S(B, "CapSiniri_mm", 100);
+            return capMm > sinir ? ay.S(B, "BuyukCapPayi_mm", 6) : ay.S(B, "KucukCapPayi_mm", 3);
+        }
+
+        /// <summary>Kesim listesi elemanı dairesel boru/mil mi? Dairesel ise dış çapı (mm) döner, değilse NaN.</summary>
+        static double DaireselDisCap(ProfilUye u)
+        {
+            string a = (u.Aciklama ?? "").ToLowerInvariant();
+            bool dairesel = System.Text.RegularExpressions.Regex.IsMatch(a, @"(boru|pipe|tube|tüp|\bmil\b|round|yuvarlak|ø|çap|\bdn\s*\d)");
+            if (!dairesel) return double.NaN;
+            // Açıklamada çap yazıyorsa onu al (ör. "Boru Ø48,3x2", "PIPE 60.3 X 3.91")
+            System.Text.RegularExpressions.Match m = System.Text.RegularExpressions.Regex.Match(a, @"(?:ø|çap|pipe|boru|tube|mil)\s*(\d+(?:[.,]\d+)?)");
+            if (m.Success) { double c = Sayi.Oku(m.Groups[1].Value, double.NaN); if (c > 3 && c < 2000) return c; }
+            // Geometriden: çevre = pi(Do+Di), kesit = pi/4(Do^2-Di^2)  ->  Do = (S + 4A/(pi S))/2, S = çevre/pi
+            double L = Math.Max(1, u.Boy);
+            double A = u.Hacim / L;
+            double cevre = Math.Max(1e-6, (u.Alan - 2 * A) / L);
+            double S = cevre / Math.PI;
+            double Dd = 4 * A / (Math.PI * S);
+            return (S + Dd) / 2.0;
+        }
+
         double MalzemeFiyatiTL(Malzeme m, double kg) { return ay.TL(m.Fiyat * kg, m.ParaBirimi); }
 
         // Elektrik: kesme enerjisi (kc * V) / verim + bekleme gücü * süre
@@ -125,13 +155,15 @@ namespace KolayMaliyet
             const string B = "CNC_Torna";
             double[] caplar = ay.ListeOku(B, "StandartCaplar", "10 20 30 40 50 60 80 100");
             double D = Ayarlar.StandartaYuvarla(2 * d.Rmax + ay.S(B, "StokCapPayi_mm", 3), caplar);
-            double boyPay = ay.S(B, "StokBoyPayi_mm", 6);
+            double boyPay = KesimPayi(D);
             double kesG = ay.S(B, "KesmeKalemGenisligi_mm", 3);
             double Ls = d.Uzunluk + boyPay;
             double fire = ay.S(B, "FireOrani", 0.03);
             s.StokKg = Math.PI / 4 * D * D * Ls * m.Yogunluk * 1e-6 * (1 + fire);
             s.Stok = string.Format("Ø{0} x {1} mm çubuk", Sayi.Yaz(D, 0), Sayi.Yaz(Ls, 0));
             s.MalzemeTL = MalzemeFiyatiTL(m, s.StokKg);
+            dt.AppendLine(string.Format("Kesim boyu: {0} + {1} mm pay (Ø{2} {3} {4}) = {5} mm", Sayi.Yaz(d.Uzunluk, 1), Sayi.Yaz(boyPay, 0), Sayi.Yaz(D, 0),
+                D > ay.S("KesimBoyu", "CapSiniri_mm", 100) ? ">" : "≤", Sayi.Yaz(ay.S("KesimBoyu", "CapSiniri_mm", 100), 0), Sayi.Yaz(Ls, 0)));
             dt.AppendLine(string.Format("Stok: {0}  ({1} kg, fire %{2})  -> {3} TL", s.Stok, Sayi.Yaz(s.StokKg, 3), Sayi.Yaz(fire * 100, 0), Sayi.Yaz(s.MalzemeTL, 2)));
             dt.AppendLine(string.Format("Profil: L={0} mm, Ømax={1} mm, {2} dilim (Δz={3} mm), dönel oran %{4}",
                 Sayi.Yaz(d.Uzunluk, 1), Sayi.Yaz(2 * d.Rmax, 2), d.R.Length, Sayi.Yaz(d.Dz, 3), Sayi.Yaz(d.Oran * 100, 1)));
@@ -147,7 +179,9 @@ namespace KolayMaliyet
             tp.MaxMatkap = ay.S(B, "MaxMatkapCapi_mm", 32); tp.KesmeGenislik = kesG; tp.KesmeF = ay.S(B, "KesmeIlerlemesi_mm_dev", 0.08);
             tp.BaglamaDk = ay.S(B, "BaglamaSuresi_dk", 3);
 
-            double alinPayi = Math.Max(0.2, (boyPay - kesG) / 2.0);
+            tp.CubuktanKes = ay.S(B, "TornadaKesme", 0) > 0;
+            // Testereyle kesim boyunda gelen stokta kesim payı iki alına eşit bölünür
+            double alinPayi = Math.Max(0.2, (tp.CubuktanKes ? boyPay - kesG : boyPay) / 2.0);
             IslemeSonucu r = TornaSim.Calistir(d, D / 2.0, alinPayi, tp);
 
             // İkincil işlemler: eksen dışı delikler ve frezelenen hacim (kama kanalı, düzlem vb.)
@@ -381,10 +415,12 @@ namespace KolayMaliyet
             dt.AppendLine("Kesim listesi:");
             foreach (ProfilUye u in p.Uyeler)
             {
-                double kg = u.Hacim * m.Yogunluk * 1e-6 * u.Adet * (1 + fire);
-                s.StokKg += kg;
                 double L = Math.Max(1, u.Boy);
                 double Acs = u.Hacim / L;
+                double Do = u.Profil ? DaireselDisCap(u) : double.NaN;
+                double kesimBoyu = double.IsNaN(Do) ? L : L + KesimPayi(Do);
+                double kg = Acs * kesimBoyu * m.Yogunluk * 1e-6 * u.Adet * (1 + fire);
+                s.StokKg += kg;
                 double cevre = Math.Max(0, (u.Alan - 2 * Acs) / L);
                 if (u.Profil)
                 {
@@ -392,8 +428,9 @@ namespace KolayMaliyet
                     testereDk += u.Adet * 2 * (Acs / 100.0) / Math.Max(1, m.TestereHiz);
                     testereHacim += u.Adet * 2 * Acs * 2.0;   // 2 mm testere izi
                 }
-                dt.AppendLine(string.Format("  • {0} x{1}: L={2} mm, kesit {3} cm², çevre {4} mm, {5} kg{6}",
-                    u.Aciklama, u.Adet, Sayi.Yaz(u.Boy, 0), Sayi.Yaz(Acs / 100, 2), Sayi.Yaz(cevre, 0), Sayi.Yaz(kg, 2), u.Profil ? "" : " (plaka)"));
+                dt.AppendLine(string.Format("  • {0} x{1}: L={2} mm{7}, kesit {3} cm², çevre {4} mm, {5} kg{6}",
+                    u.Aciklama, u.Adet, Sayi.Yaz(u.Boy, 0), Sayi.Yaz(Acs / 100, 2), Sayi.Yaz(cevre, 0), Sayi.Yaz(kg, 2), u.Profil ? "" : " (plaka)",
+                    double.IsNaN(Do) ? "" : string.Format(" → kesim {0} mm (Ø{1})", Sayi.Yaz(kesimBoyu, 0), Sayi.Yaz(Do, 1))));
             }
             if (p.Montaj)
             {
@@ -455,6 +492,11 @@ namespace KolayMaliyet
                 {
                     s.SarfTL = ay.TL(k.Fiyat, k.ParaBirimi);
                     dt.AppendLine(string.Format("Fiyat listesinden ({0}): {1} {2}", k.Anahtar, Sayi.Yaz(k.Fiyat, 2), k.ParaBirimi));
+                    if (!string.IsNullOrEmpty(k.Aciklama) && k.Aciklama.StartsWith("internet", StringComparison.OrdinalIgnoreCase))
+                    {
+                        s.InternetFiyati = true;
+                        dt.AppendLine("  (" + k.Aciklama + " — tahmini, kontrol edip gerekirse düzeltin)");
+                    }
                 }
                 else
                 {
