@@ -21,8 +21,9 @@ namespace KolayMaliyet
 
         DataGridView grid;
         TextBox txtDetay, txtElektrik, txtUsd, txtEur, txtEkIscilik;
-        Label lblDurum, lblOzet, lblElektrikKaynak;
-        ProgressBar pb;
+        Label lblElektrikKaynak;
+        ToolStripStatusLabel lblDurum, lblOzet;
+        ToolStripProgressBar pb;
         ContextMenuStrip satirMenu;
         Kalem menuKalem;
         bool yukleniyor;
@@ -44,94 +45,142 @@ namespace KolayMaliyet
         // ================================================================== ARAYÜZ
         void ArayuzKur()
         {
-            Text = "KolayMaliyet — SolidWorks montaj maliyet hesabı (işçilik hariç)";
-            Width = 1500; Height = 900;
+            Text = "KolayMaliyet — Montaj Maliyet Analizi";
+            Width = 1560; Height = 940;
+            MinimumSize = new Size(1100, 650);
             StartPosition = FormStartPosition.CenterScreen;
-            Font = new Font("Segoe UI", 9f);
+            Font = Tema.Yazi(9f, FontStyle.Regular);
+            BackColor = Tema.Zemin;
+            Tema.CiftTampon(this);
 
+            // ---------------------------------------------------------- başlık şeridi
+            Panel baslik = new Panel(); baslik.Dock = DockStyle.Top; baslik.Height = 60; baslik.BackColor = Tema.Lacivert;
+            baslik.Padding = new Padding(16, 0, 14, 0);
+            Label lblLogo = new Label(); lblLogo.Text = "₺"; lblLogo.Font = Tema.Yazi(20f, FontStyle.Bold); lblLogo.ForeColor = Color.White;
+            lblLogo.BackColor = Tema.Vurgu; lblLogo.Size = new Size(40, 40); lblLogo.Location = new Point(16, 10); lblLogo.TextAlign = ContentAlignment.MiddleCenter;
+            Label lblBaslik = new Label(); lblBaslik.Text = "KolayMaliyet"; lblBaslik.Font = Tema.Yazi(15f, FontStyle.Bold); lblBaslik.ForeColor = Color.White;
+            lblBaslik.AutoSize = true; lblBaslik.Location = new Point(64, 8); lblBaslik.BackColor = Color.Transparent;
+            lblBaslikAlt = new Label(); lblBaslikAlt.Text = "Montaj maliyet analizi  •  malzeme, işleme, elektrik, satın alma  •  işçilik elle eklenir";
+            lblBaslikAlt.Font = Tema.Yazi(8.5f, FontStyle.Regular); lblBaslikAlt.ForeColor = Color.FromArgb(170, 186, 210);
+            lblBaslikAlt.AutoSize = true; lblBaslikAlt.Location = new Point(66, 36); lblBaslikAlt.BackColor = Color.Transparent;
+            Button bAnaliz = new Button();
+            bAnaliz.Text = "  Montajı Analiz Et"; bAnaliz.Font = Tema.Yazi(10.5f, FontStyle.Bold); bAnaliz.ForeColor = Color.White;
+            bAnaliz.BackColor = Tema.Vurgu; bAnaliz.FlatStyle = FlatStyle.Flat; bAnaliz.FlatAppearance.BorderSize = 0;
+            bAnaliz.FlatAppearance.MouseOverBackColor = Tema.VurguKoyu; bAnaliz.FlatAppearance.MouseDownBackColor = Tema.Lacivert2;
+            bAnaliz.Size = new Size(210, 38); bAnaliz.Cursor = Cursors.Hand;
+            bAnaliz.Image = Tema.Ikon(Tema.G_OYNAT, Color.White, 20); bAnaliz.ImageAlign = ContentAlignment.MiddleLeft;
+            bAnaliz.TextImageRelation = TextImageRelation.ImageBeforeText; bAnaliz.Padding = new Padding(12, 0, 12, 0);
+            bAnaliz.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            bAnaliz.Click += delegate { Analiz(); };
+            baslik.Controls.Add(lblLogo); baslik.Controls.Add(lblBaslik); baslik.Controls.Add(lblBaslikAlt); baslik.Controls.Add(bAnaliz);
+            baslik.Resize += delegate { bAnaliz.Location = new Point(baslik.Width - bAnaliz.Width - 16, 11); };
+
+            // ---------------------------------------------------------- araç çubuğu
             ToolStrip ts = new ToolStrip();
             ts.GripStyle = ToolStripGripStyle.Hidden;
-            ts.ImageScalingSize = new Size(16, 16);
-            ToolStripButton bAnaliz = new ToolStripButton("▶  Montajı Analiz Et");
-            bAnaliz.Font = new Font("Segoe UI", 10f, FontStyle.Bold);
-            bAnaliz.Click += delegate { Analiz(); };
-            ts.Items.Add(bAnaliz);
+            ts.Renderer = new TemaCizici();
+            ts.ImageScalingSize = new Size(20, 20);
+            ts.Padding = new Padding(8, 4, 8, 4);
+            ts.Font = Tema.Yazi(9f, FontStyle.Regular);
+            ts.Items.Add(GrupEtiketi("Fiyatlar"));
+            EkleIkon(ts, "Elektrik / Kur", Tema.G_SIMSEK, "Elektrik birim fiyatını ve TCMB döviz kurunu internetten günceller", delegate { InternetGuncelle(true); });
+            EkleIkon(ts, "Faturadan", Tema.G_FATURA, "Fabrika elektrik faturasından gerçek TL/kWh hesaplar", delegate { FaturadanHesapla(); });
             ts.Items.Add(new ToolStripSeparator());
-            Ekle(ts, "Elektrik / Kur Güncelle", delegate { InternetGuncelle(true); });
-            Ekle(ts, "Faturadan Hesapla", delegate { FaturadanHesapla(); });
+            ts.Items.Add(GrupEtiketi("Satın alma"));
+            EkleIkon(ts, "İnternetten Fiyat", Tema.G_DUNYA, "Fiyatı eksik satın alma kalemleri için internetten tahmini fiyat çeker (onay sorar)", delegate { InternetFiyatSor(true); });
+            EkleIkon(ts, "Fiyat Listesi", Tema.G_LISTE, "Satın alma fiyat listesini Excel'de açar", delegate { FiyatListesiAc(); });
+            EkleIkon(ts, "Kaydet", Tema.G_KAYDET, "Satın alma fiyatlarını kaydeder", delegate { FiyatlariKaydet(); });
             ts.Items.Add(new ToolStripSeparator());
-            Ekle(ts, "Yeniden Hesapla", delegate { AyarlariYenile(); });
-            Ekle(ts, "Fiyatları Kaydet", delegate { FiyatlariKaydet(); });
-            Ekle(ts, "Fiyat Listesi (Excel)", delegate { FiyatListesiAc(); });
+            ts.Items.Add(GrupEtiketi("Tablo"));
             FiltreAracCubugu(ts);
+            EkleIkon(ts, "Yeniden Hesapla", Tema.G_YENILE, "Ayar dosyalarını yeniden okuyup SolidWorks'e bağlanmadan hesaplar", delegate { AyarlariYenile(); });
             ts.Items.Add(new ToolStripSeparator());
-            Ekle(ts, "Excel'e Aktar (CSV)", delegate { CsvAktar(); });
-            Ekle(ts, "HTML Rapor", delegate { HtmlRapor(); });
-            ts.Items.Add(new ToolStripSeparator());
-            Ekle(ts, "Ayarlar Klasörü", delegate { Process.Start("explorer.exe", "\"" + ay.Klasor + "\""); });
+            ts.Items.Add(GrupEtiketi("Rapor"));
+            EkleIkon(ts, "Excel", Tema.G_TABLO, "Görünen satırları Excel (CSV) olarak dışa aktarır", delegate { CsvAktar(); });
+            EkleIkon(ts, "HTML Rapor", Tema.G_RAPOR, "Yazdırılabilir maliyet raporu (PDF'e yazdırılabilir)", delegate { HtmlRapor(); });
+            ToolStripButton bAyar = EkleIkon(ts, "Ayarlar", Tema.G_AYAR, "Tezgah, malzeme, fiyat ve kesim boyu ayar dosyalarının klasörünü açar",
+                delegate { Process.Start("explorer.exe", "\"" + ay.Klasor + "\""); });
+            bAyar.Alignment = ToolStripItemAlignment.Right;
 
-            // Üst bilgi paneli
+            // ---------------------------------------------------------- parametre şeridi
             FlowLayoutPanel ust = new FlowLayoutPanel();
-            ust.Dock = DockStyle.Top; ust.Height = 34; ust.Padding = new Padding(6, 6, 6, 0);
-            ust.Controls.Add(Etiket("Elektrik (TL/kWh):"));
-            txtElektrik = Kutu(Sayi.Yaz(ay.ElektrikTL_kWh, 4), 70);
+            ust.Dock = DockStyle.Top; ust.Height = 38; ust.Padding = new Padding(4, 2, 8, 0); ust.BackColor = Color.White; ust.WrapContents = false;
+            ust.Paint += delegate(object s, PaintEventArgs e) { using (Pen pn = new Pen(Tema.Cizgi)) e.Graphics.DrawLine(pn, 0, ust.Height - 1, ust.Width, ust.Height - 1); };
+            ust.Controls.Add(Baslikli("Elektrik"));
+            txtElektrik = SayiKutusu(Sayi.Yaz(ay.ElektrikTL_kWh, 4), 72);
             txtElektrik.Leave += delegate { ElleDegerler(); };
             ust.Controls.Add(txtElektrik);
-            lblElektrikKaynak = Etiket(ElektrikBilgi());
-            lblElektrikKaynak.ForeColor = Color.DimGray;
+            Label lTl = Baslikli("TL/kWh"); lTl.Margin = new Padding(2, 9, 2, 0); ust.Controls.Add(lTl);
+            lblElektrikKaynak = Baslikli(ElektrikBilgi()); lblElektrikKaynak.Margin = new Padding(2, 9, 6, 0);
+            lblElektrikKaynak.Font = Tema.Yazi(8f, FontStyle.Italic);
             ust.Controls.Add(lblElektrikKaynak);
-            ust.Controls.Add(Etiket("   USD:"));
-            txtUsd = Kutu(Sayi.Yaz(ay.USD, 4), 65); txtUsd.Leave += delegate { ElleDegerler(); }; ust.Controls.Add(txtUsd);
-            ust.Controls.Add(Etiket("EUR:"));
-            txtEur = Kutu(Sayi.Yaz(ay.EUR, 4), 65); txtEur.Leave += delegate { ElleDegerler(); }; ust.Controls.Add(txtEur);
-            ust.Controls.Add(Etiket("   Ek işçilik / genel gider (TL):"));
-            txtEkIscilik = Kutu("0", 80); txtEkIscilik.Leave += delegate { OzetGuncelle(); }; ust.Controls.Add(txtEkIscilik);
+            ust.Controls.Add(Baslikli("USD"));
+            txtUsd = SayiKutusu(Sayi.Yaz(ay.USD, 4), 70); txtUsd.Leave += delegate { ElleDegerler(); }; ust.Controls.Add(txtUsd);
+            ust.Controls.Add(Baslikli("EUR"));
+            txtEur = SayiKutusu(Sayi.Yaz(ay.EUR, 4), 70); txtEur.Leave += delegate { ElleDegerler(); }; ust.Controls.Add(txtEur);
+            ust.Controls.Add(Baslikli("Ek işçilik / genel gider"));
+            txtEkIscilik = SayiKutusu("0", 90); txtEkIscilik.Leave += delegate { OzetGuncelle(); }; ust.Controls.Add(txtEkIscilik);
+            Label lTl2 = Baslikli("TL"); lTl2.Margin = new Padding(2, 9, 2, 0); ust.Controls.Add(lTl2);
 
+            // ---------------------------------------------------------- özet kartları
+            FlowLayoutPanel kartlar = KartlariKur();
+
+            // ---------------------------------------------------------- tablo
             grid = new DataGridView();
             grid.Dock = DockStyle.Fill;
-            grid.AllowUserToAddRows = false; grid.AllowUserToDeleteRows = false;
+            grid.AllowUserToAddRows = false; grid.AllowUserToDeleteRows = false; grid.AllowUserToResizeRows = false;
             grid.RowHeadersVisible = false;
             grid.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
             grid.MultiSelect = true;
             grid.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.None;
-            grid.BackgroundColor = Color.White;
             grid.EditMode = DataGridViewEditMode.EditOnEnter;
-            grid.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize;
-            Sutun(C_NO, "#", 35, true);
-            Sutun(C_AD, "Parça", 220, true);
-            Sutun(C_KONFIG, "Konfig.", 90, true);
-            Sutun(C_ADET, "Adet", 45, true);
+            GridTemasi();
+            Sutun(C_NO, "#", 40, true);
+            Sutun(C_AD, "Parça", 250, true);
+            Sutun(C_KONFIG, "Konfig.", 95, true);
+            Sutun(C_ADET, "Adet", 52, true);
             DataGridViewComboBoxColumn ct = new DataGridViewComboBoxColumn();
-            ct.Name = C_TIP; ct.HeaderText = "İmalat tipi"; ct.Width = 95; ct.FlatStyle = FlatStyle.Flat;
+            ct.Name = C_TIP; ct.HeaderText = "İmalat tipi"; ct.Width = 118; ct.FlatStyle = FlatStyle.Flat;
+            ct.DisplayStyle = DataGridViewComboBoxDisplayStyle.Nothing;
             ct.Items.AddRange(Tipler.Hepsi); ct.SortMode = DataGridViewColumnSortMode.Programmatic;
             grid.Columns.Add(ct);
-            Sutun(C_MALZ, "Malzeme", 140, true);
-            Sutun(C_STOK, "Stok / ham ölçü", 190, true);
-            Sutun(C_KG, "Stok kg", 65, true);
-            Sutun(C_MTL, "Malzeme TL", 85, true);
-            Sutun(C_DK, "Tezgah dk", 70, true);
-            Sutun(C_KWH, "kWh", 60, true);
-            Sutun(C_ETL, "Elektrik TL", 75, true);
-            Sutun(C_SARF, "Sarf/Fason/Satın alma TL", 110, false);
-            Sutun(C_ISC, "İşçilik TL (elle)", 85, false);
-            Sutun(C_BIRIM, "Birim TL", 85, true);
-            Sutun(C_TOP, "Toplam TL", 95, true);
+            Sutun(C_MALZ, "Malzeme", 150, true);
+            Sutun(C_STOK, "Stok / ham ölçü", 200, true);
+            Sutun(C_KG, "Stok kg", 70, true);
+            Sutun(C_MTL, "Malzeme TL", 92, true);
+            Sutun(C_DK, "Tezgah dk", 74, true);
+            Sutun(C_KWH, "kWh", 62, true);
+            Sutun(C_ETL, "Elektrik TL", 82, true);
+            Sutun(C_SARF, "Sarf / Fason / Satın alma TL", 120, false);
+            Sutun(C_ISC, "İşçilik TL (elle)", 92, false);
+            Sutun(C_BIRIM, "Birim TL", 92, true);
+            Sutun(C_TOP, "Toplam TL", 104, true);
             foreach (string c in new string[] { C_KG, C_MTL, C_DK, C_KWH, C_ETL, C_SARF, C_ISC, C_BIRIM, C_TOP, C_ADET, C_NO })
+            {
                 grid.Columns[c].DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleRight;
-            grid.Columns[C_ISC].DefaultCellStyle.BackColor = Color.FromArgb(235, 245, 255);
-            grid.Columns[C_TOP].DefaultCellStyle.Font = new Font("Segoe UI", 9f, FontStyle.Bold);
+                grid.Columns[c].HeaderCell.Style.Alignment = DataGridViewContentAlignment.MiddleRight;
+            }
+            grid.Columns[C_NO].DefaultCellStyle.ForeColor = Tema.SoluK;
+            grid.Columns[C_KONFIG].DefaultCellStyle.ForeColor = Tema.SoluK;
+            grid.Columns[C_ISC].DefaultCellStyle.BackColor = Tema.ElleHucre;
+            grid.Columns[C_TOP].DefaultCellStyle.Font = Tema.Yazi(9f, FontStyle.Bold);
+            grid.Columns[C_TOP].DefaultCellStyle.ForeColor = Tema.Lacivert;
+            grid.Columns[C_AD].DefaultCellStyle.Font = Tema.Yazi(9f, FontStyle.Bold);
+            grid.Columns[C_AD].Frozen = true;
             grid.SelectionChanged += delegate { DetayGoster(); };
             grid.ColumnHeaderMouseClick += BaslikTiklandi;
             grid.CellValueChanged += GridHucreDegisti;
             grid.CurrentCellDirtyStateChanged += delegate { if (grid.IsCurrentCellDirty && grid.CurrentCell is DataGridViewComboBoxCell) grid.CommitEdit(DataGridViewDataErrorContexts.Commit); };
             grid.DataError += delegate(object s, DataGridViewDataErrorEventArgs e) { e.ThrowException = false; };
 
-            // Sağ tık: parçayı SolidWorks'te aç
+            // Sağ tık menüsü
             satirMenu = new ContextMenuStrip();
-            ToolStripMenuItem miAc = new ToolStripMenuItem("SolidWorks'te aç");
-            miAc.Font = new Font(miAc.Font, FontStyle.Bold);
+            satirMenu.Renderer = new TemaCizici();
+            satirMenu.Font = Tema.Yazi(9f, FontStyle.Regular);
+            ToolStripMenuItem miAc = new ToolStripMenuItem("SolidWorks'te aç", Tema.Ikon(Tema.G_AC, Tema.Vurgu, 16));
+            miAc.Font = Tema.Yazi(9f, FontStyle.Bold);
             miAc.Click += delegate { if (menuKalem != null) ParcayiAc(menuKalem); };
-            ToolStripMenuItem miKlasor = new ToolStripMenuItem("Dosya konumunu aç");
+            ToolStripMenuItem miKlasor = new ToolStripMenuItem("Dosya konumunu aç", Tema.Ikon(Tema.G_KLASOR, Tema.Lacivert2, 16));
             miKlasor.Click += delegate { if (menuKalem != null) KlasoruAc(menuKalem); };
             satirMenu.Items.Add(miAc);
             satirMenu.Items.Add(miKlasor);
@@ -153,30 +202,53 @@ namespace KolayMaliyet
                 satirMenu.Show(Cursor.Position);
             };
 
+            // tablo kartı (beyaz çerçeve)
+            Panel tabloKart = new Panel(); tabloKart.Dock = DockStyle.Fill; tabloKart.BackColor = Tema.Cizgi; tabloKart.Padding = new Padding(1);
+            tabloKart.Controls.Add(grid);
+            Panel tabloDis = new Panel(); tabloDis.Dock = DockStyle.Fill; tabloDis.Padding = new Padding(12, 0, 12, 6); tabloDis.BackColor = Tema.Zemin;
+            tabloDis.Controls.Add(tabloKart);
+
+            // ---------------------------------------------------------- detay paneli
             txtDetay = new TextBox();
             txtDetay.Multiline = true; txtDetay.ReadOnly = true; txtDetay.ScrollBars = ScrollBars.Both; txtDetay.WordWrap = false;
-            txtDetay.Font = new Font("Consolas", 9f); txtDetay.Dock = DockStyle.Fill; txtDetay.BackColor = Color.FromArgb(250, 250, 245);
+            txtDetay.Font = new Font("Consolas", 9f); txtDetay.Dock = DockStyle.Fill; txtDetay.BackColor = Color.White;
+            txtDetay.BorderStyle = BorderStyle.None; txtDetay.ForeColor = Tema.Metin;
+            txtDetay.TabStop = false; txtDetay.HideSelection = true;
+            txtDetay.TextChanged += delegate { txtDetay.SelectionStart = 0; txtDetay.SelectionLength = 0; };
+            Label lblDetay = new Label(); lblDetay.Text = "HESAP DETAYI  —  seçili parçanın stok, takım yolu ve maliyet adımları";
+            lblDetay.Dock = DockStyle.Top; lblDetay.Height = 26; lblDetay.Font = Tema.Yazi(8f, FontStyle.Bold); lblDetay.ForeColor = Tema.SoluK;
+            lblDetay.TextAlign = ContentAlignment.MiddleLeft; lblDetay.Padding = new Padding(8, 0, 0, 0); lblDetay.BackColor = Color.White;
+            Panel detayIc = new Panel(); detayIc.Dock = DockStyle.Fill; detayIc.Padding = new Padding(10, 0, 6, 6); detayIc.BackColor = Color.White;
+            detayIc.Controls.Add(txtDetay);
+            Panel detayKart = new Panel(); detayKart.Dock = DockStyle.Fill; detayKart.BackColor = Tema.Cizgi; detayKart.Padding = new Padding(1);
+            Panel detayBeyaz = new Panel(); detayBeyaz.Dock = DockStyle.Fill; detayBeyaz.BackColor = Color.White;
+            detayBeyaz.Controls.Add(detayIc); detayBeyaz.Controls.Add(lblDetay);
+            detayKart.Controls.Add(detayBeyaz);
+            Panel detayDis = new Panel(); detayDis.Dock = DockStyle.Fill; detayDis.Padding = new Padding(12, 4, 12, 8); detayDis.BackColor = Tema.Zemin;
+            detayDis.Controls.Add(detayKart);
 
             SplitContainer sc = new SplitContainer();
-            sc.Dock = DockStyle.Fill; sc.Orientation = Orientation.Horizontal;
-            sc.Panel1.Controls.Add(grid);
-            sc.Panel2.Controls.Add(txtDetay);
+            sc.Dock = DockStyle.Fill; sc.Orientation = Orientation.Horizontal; sc.BackColor = Tema.Zemin; sc.SplitterWidth = 5;
+            sc.Panel1.Controls.Add(tabloDis);
+            sc.Panel2.Controls.Add(detayDis);
 
-            Panel alt = new Panel(); alt.Dock = DockStyle.Bottom; alt.Height = 68;
-            lblOzet = new Label(); lblOzet.Dock = DockStyle.Fill; lblOzet.Font = new Font("Segoe UI", 10f, FontStyle.Bold);
-            lblOzet.TextAlign = ContentAlignment.MiddleLeft; lblOzet.Padding = new Padding(8, 0, 0, 0);
-            Panel durumP = new Panel(); durumP.Dock = DockStyle.Bottom; durumP.Height = 20;
-            pb = new ProgressBar(); pb.Dock = DockStyle.Right; pb.Width = 250; pb.Visible = false;
-            lblDurum = new Label(); lblDurum.Dock = DockStyle.Fill; lblDurum.ForeColor = Color.DimGray;
-            lblDurum.Text = "SolidWorks'te montajı açın ve '▶ Montajı Analiz Et'e basın.";
-            durumP.Controls.Add(lblDurum); durumP.Controls.Add(pb);
-            alt.Controls.Add(lblOzet); alt.Controls.Add(durumP);
+            // ---------------------------------------------------------- durum çubuğu
+            StatusStrip ss = new StatusStrip();
+            ss.Renderer = new TemaCizici(); ss.SizingGrip = true; ss.Font = Tema.Yazi(8.5f, FontStyle.Regular);
+            lblDurum = new ToolStripStatusLabel("SolidWorks'te montajı açın ve  ▶ Montajı Analiz Et  butonuna basın.");
+            lblDurum.Spring = true; lblDurum.TextAlign = ContentAlignment.MiddleLeft; lblDurum.ForeColor = Tema.SoluK;
+            lblFiltre = new ToolStripStatusLabel(""); lblFiltre.ForeColor = Tema.Uyari; lblFiltre.Font = Tema.Yazi(8.5f, FontStyle.Bold);
+            pb = new ToolStripProgressBar(); pb.Size = new Size(220, 14); pb.Visible = false;
+            lblOzet = new ToolStripStatusLabel(""); lblOzet.ForeColor = Tema.SoluK;
+            ss.Items.Add(lblDurum); ss.Items.Add(lblFiltre); ss.Items.Add(pb); ss.Items.Add(lblOzet);
 
             Controls.Add(sc);
-            Controls.Add(alt);
+            Controls.Add(kartlar);
             Controls.Add(ust);
             Controls.Add(ts);
-            Load += delegate { try { sc.SplitterDistance = (int)(sc.Height * 0.66); } catch { } };
+            Controls.Add(baslik);
+            Controls.Add(ss);
+            Load += delegate { try { sc.SplitterDistance = (int)(sc.Height * 0.70); } catch { } OzetGuncelle(); ActiveControl = grid; };
         }
 
         void Ekle(ToolStrip ts, string ad, EventHandler h)
@@ -218,6 +290,7 @@ namespace KolayMaliyet
             }
             if (doc == null) { MessageBox.Show("SolidWorks'te açık bir montaj (veya parça) yok.", "KolayMaliyet"); return; }
             montajAdi = doc.GetTitle();
+            if (lblBaslikAlt != null) lblBaslikAlt.Text = "Montaj: " + montajAdi + "   •   " + DateTime.Now.ToString("dd.MM.yyyy HH:mm");
             ElleDegerler();
             List<string> uyarilar = new List<string>();
             Cursor = Cursors.WaitCursor;
@@ -264,7 +337,7 @@ namespace KolayMaliyet
             filtreler.Clear(); siraSutun = null;
             grid.Rows.Clear();
             foreach (DataGridViewColumn c in grid.Columns) { c.HeaderText = c.HeaderText.TrimEnd(' ', '⧩'); c.HeaderCell.SortGlyphDirection = SortOrder.None; c.HeaderCell.Style.BackColor = Color.Empty; }
-            grid.EnableHeadersVisualStyles = true;
+            grid.EnableHeadersVisualStyles = false;
             int no = 1;
             foreach (Kalem k in kalemler)
             {
@@ -299,13 +372,14 @@ namespace KolayMaliyet
             row.Cells[C_BIRIM].Value = Para(s.BirimTL);
             row.Cells[C_TOP].Value = Para(k.Toplam);
             row.Cells[C_SARF].ReadOnly = s.Tip != Tipler.SATINALMA;
-            Color renk = Color.White;
-            if (s.FiyatEksik) renk = Color.FromArgb(255, 245, 170);
-            else if (s.Tip == Tipler.HARIC) renk = Color.FromArgb(235, 235, 235);
+            Color renk = Color.Empty;
+            if (s.FiyatEksik) renk = Tema.EksikFiyat;
+            else if (s.Tip == Tipler.HARIC) renk = Tema.Haric;
             foreach (DataGridViewCell c in row.Cells) if (c.OwningColumn.Name != C_ISC) c.Style.BackColor = renk;
+            row.DefaultCellStyle.ForeColor = s.Tip == Tipler.HARIC ? Tema.SoluK : Color.Empty;
             if (s.Tip == Tipler.SATINALMA)
             {
-                row.Cells[C_SARF].Style.BackColor = s.FiyatEksik ? Color.FromArgb(255, 220, 120) : s.InternetFiyati ? Color.FromArgb(205, 240, 205) : Color.FromArgb(235, 245, 255);
+                row.Cells[C_SARF].Style.BackColor = s.FiyatEksik ? Tema.EksikHucre : s.InternetFiyati ? Tema.InternetHucre : Tema.ElleHucre;
                 row.Cells[C_SARF].ToolTipText = s.FiyatEksik ? "Birim fiyatı buraya yazıp Enter'a basın (ör. 125  /  1.250,50  /  12 USD). Otomatik kaydedilir." : "";
             }
             yukleniyor = eski;
@@ -369,28 +443,39 @@ namespace KolayMaliyet
 
         void OzetGuncelle()
         {
+            if (kToplam == null) return;
             double mal = 0, enerji = 0, sarf = 0, isc = 0, top = 0, dk = 0, kwh = 0, satin = 0;
-            int eksik = 0;
+            int eksik = 0, adet = 0, internet = 0;
             foreach (Kalem k in kalemler)
             {
                 Sonuc s = k.S; int n = k.P.Adet;
                 mal += G(s.MalzemeTL) * n; enerji += G(s.EnerjiTL) * n; isc += k.ElleIscilik * n;
                 if (s.Tip == Tipler.SATINALMA) satin += G(s.SarfTL) * n; else sarf += G(s.SarfTL) * n;
-                top += k.Toplam; dk += s.TezgahDk * n; kwh += s.EnerjiKWh * n;
+                top += k.Toplam; dk += s.TezgahDk * n; kwh += s.EnerjiKWh * n; adet += n;
                 if (s.FiyatEksik) eksik++;
+                if (s.InternetFiyati) internet++;
             }
             double ek = Sayi.Oku(txtEkIscilik.Text, 0);
             top += ek;
-            lblOzet.Text = string.Format("GENEL TOPLAM: {0} TL     |  Malzeme {1}  •  Satın alma {2}  •  Elektrik {3} ({4} kWh)  •  Sarf/fason {5}  •  İşçilik {6}  |  Tezgah {7} saat{8}",
-                Sayi.Yaz(top, 2), Sayi.Yaz(mal, 2), Sayi.Yaz(satin, 2), Sayi.Yaz(enerji, 2), Sayi.Yaz(kwh, 1), Sayi.Yaz(sarf, 2),
-                Sayi.Yaz(isc + ek, 2), Sayi.Yaz(dk / 60, 2), eksik > 0 ? "   |  ⚠ " + eksik + " kalemde fiyat eksik (sarı)" : "");
+            Func<double, string> tl = delegate(double d) { return Sayi.Yaz(d, 2) + " ₺"; };
+            Func<double, string> oran = delegate(double d) { return top > 0 ? "%" + Sayi.Yaz(100 * d / top, 1) : ""; };
+            kToplam.Ayarla(tl(top), kalemler.Count > 0 ? (string.IsNullOrEmpty(montajAdi) ? "" : montajAdi) : "analiz bekleniyor", null);
+            kMalzeme.Ayarla(tl(mal), oran(mal), null);
+            kSatin.Ayarla(tl(satin), internet > 0 ? oran(satin) + "  •  " + internet + " internetten" : oran(satin), null);
+            kElektrik.Ayarla(tl(enerji), Sayi.Yaz(kwh, 1) + " kWh", null);
+            kSarf.Ayarla(tl(sarf), oran(sarf), null);
+            kIscilik.Ayarla(tl(isc + ek), ek != 0 ? "ek gider dahil" : "tabloya elle girilir", null);
+            kTezgah.Ayarla(Sayi.Yaz(dk / 60, 1) + " sa", Sayi.Yaz(dk, 0) + " dk", null);
+            kKalem.Ayarla(kalemler.Count.ToString(), adet + " adet parça", null);
+            kEksik.Ayarla(eksik.ToString(), eksik > 0 ? "sarı hücrelere fiyat girin" : "tamam", eksik > 0 ? Tema.Hata : Tema.Basari);
             if (FiltreVar)
             {
                 double gt = 0; int gn = 0;
                 foreach (Kalem k in GorunenKalemler()) { gt += k.Toplam; gn++; }
-                lblOzet.Text += string.Format("\r\nFİLTRELİ GÖRÜNEN: {0} kalem, {1} TL", gn, Sayi.Yaz(gt, 2));
+                lblFiltre.Text = string.Format("⧩ Filtre: {0} kalem görünüyor  •  {1}", gn, tl(gt));
             }
-            lblOzet.ForeColor = eksik > 0 ? Color.DarkRed : Color.DarkGreen;
+            else lblFiltre.Text = "";
+            lblOzet.Text = string.Format("Elektrik {0} TL/kWh  •  USD {1}  •  EUR {2}", Sayi.Yaz(ay.ElektrikTL_kWh, 3), Sayi.Yaz(ay.USD, 2), Sayi.Yaz(ay.EUR, 2));
         }
 
         static double G(double d) { return double.IsNaN(d) ? 0 : d; }

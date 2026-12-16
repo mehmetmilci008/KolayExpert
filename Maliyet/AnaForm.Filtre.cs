@@ -25,18 +25,34 @@ namespace KolayMaliyet
         // ================================================================== araç çubuğu
         void FiltreAracCubugu(ToolStrip ts)
         {
-            ts.Items.Add(new ToolStripSeparator());
-            ToolStripDropDownButton toplu = new ToolStripDropDownButton("Görünenlere Tip Ata");
+            ToolStripDropDownButton toplu = new ToolStripDropDownButton("Tip Ata");
+            Image im = Tema.Ikon(Tema.G_ETIKET, Tema.Lacivert2, 20);
+            if (im != null) { toplu.Image = im; toplu.DisplayStyle = ToolStripItemDisplayStyle.ImageAndText; }
             toplu.ToolTipText = "Filtrede görünen tüm satırların imalat tipini tek seferde değiştirir";
+            toplu.Padding = new Padding(4, 2, 4, 2);
+            ToolStripLabel bilgi = new ToolStripLabel("Görünen tüm satırlara:"); bilgi.ForeColor = Tema.SoluK;
+            toplu.DropDownItems.Add(bilgi);
             foreach (string t in Tipler.Hepsi)
             {
                 string tip = t;
-                toplu.DropDownItems.Add(tip, null, delegate { TopluTipAta(GorunenSatirlar(), tip, "görünen"); });
+                ToolStripMenuItem mi = new ToolStripMenuItem(Tema.TipAdi(tip), RenkNoktasi(Tema.TipRengi(tip)));
+                mi.Click += delegate { TopluTipAta(GorunenSatirlar(), tip, "görünen"); };
+                toplu.DropDownItems.Add(mi);
             }
             ts.Items.Add(toplu);
-            Ekle(ts, "Filtreleri Temizle", delegate { FiltreleriTemizle(); });
-            ts.Items.Add(new ToolStripSeparator());
-            Ekle(ts, "İnternetten Fiyat Çek", delegate { InternetFiyatSor(true); });
+            EkleIkon(ts, "Filtreleri Temizle", Tema.G_FILTRE_SIL, "Tüm sütun filtrelerini kaldırır", delegate { FiltreleriTemizle(); });
+        }
+
+        static Image RenkNoktasi(Color c)
+        {
+            Bitmap b = new Bitmap(14, 14);
+            using (Graphics g = Graphics.FromImage(b))
+            using (SolidBrush br = new SolidBrush(c))
+            {
+                g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+                g.FillEllipse(br, 2, 2, 10, 10);
+            }
+            return b;
         }
 
         /// <summary>Satır sağ tık menüsüne "Seçili satırlara tip ata" alt menüsü</summary>
@@ -46,7 +62,7 @@ namespace KolayMaliyet
             foreach (string t in Tipler.Hepsi)
             {
                 string tip = t;
-                alt.DropDownItems.Add(tip, null, delegate { TopluTipAta(SeciliSatirlar(), tip, "seçili"); });
+                alt.DropDownItems.Add(Tema.TipAdi(tip), RenkNoktasi(Tema.TipRengi(tip)), delegate { TopluTipAta(SeciliSatirlar(), tip, "seçili"); });
             }
             menu.Items.Add(new ToolStripSeparator());
             menu.Items.Add(alt);
@@ -152,9 +168,8 @@ namespace KolayMaliyet
             {
                 string h = c.HeaderText.TrimEnd(' ', '⧩');
                 c.HeaderText = filtreler.ContainsKey(c.Name) ? h + " ⧩" : h;
-                c.HeaderCell.Style.BackColor = filtreler.ContainsKey(c.Name) ? Color.FromArgb(255, 235, 180) : Color.Empty;
+                c.HeaderCell.Style.BackColor = filtreler.ContainsKey(c.Name) ? Tema.Uyari : Color.Empty;
             }
-            grid.EnableHeadersVisualStyles = filtreler.Count == 0;
             OzetGuncelle();
             Durum(FiltreVar ? string.Format("Filtre: {0} / {1} satır görünüyor.", gorunen, grid.Rows.Count) : "Filtre yok.");
         }
