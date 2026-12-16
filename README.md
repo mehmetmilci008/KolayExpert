@@ -43,7 +43,7 @@ Parça, montaj ve çizim dokümanlarında aynı sekme görünür; komutlar ayrı
 | **Tümünü Göster** | Gizli bileşenleri gösterir; istenirse bastırılmışları geri yükler. |
 | **Kütle Raporu** | Kütle, hacim, yüzey alanı, yoğunluk, ağırlık merkezi (+ sac ise kalınlık ve açınım). |
 | **Çizimi Aç** | Aktif / seçili parçanın aynı adlı çizimini açar. |
-| **Maliyet** | Montaj maliyet hesabı (işçilik hariç, elle eklenir). Parçaları TORNA / FREZE / SAC / KAYNAK / SATINALMA / DÖKÜM olarak sınıflar; stok ölçüsünü çıkarır, torna takım yolunu simüle eder (kaba/ince paso, delme, kesme), freze, lazer/abkant, kaynak teli/gazı hesaplar. Elektrik = kc × talaş hacmi / verim + bekleme gücü × süre; birim fiyat internetten (veya faturadan), döviz TCMB'den. Tablo, CSV ve HTML rapor. Ayarlar `bin\Release\MaliyetAyarlar\` (ilk çalıştırmada oluşur). Parça özellikleri: `IMALAT`, `FIYAT`, `PARA_BIRIMI`, `KAYNAK_BOYU_MM`. |
+| **Maliyet** | Montaj maliyet hesabı (işçilik hariç, elle eklenir). Parçaları TORNA / FREZE / SAC / KAYNAK / SATINALMA / DÖKÜM olarak sınıflar; stok ölçüsünü çıkarır, torna takım yolunu simüle eder (kaba/ince paso, delme, kesme), freze, lazer/abkant, kaynak teli/gazı hesaplar. Elektrik = kc × talaş hacmi / verim + bekleme gücü × süre; birim fiyat internetten (veya faturadan), döviz TCMB'den. Tablo, CSV ve HTML rapor; tabloda bir satıra sağ tıklayınca parça SolidWorks'te (montajdaki konfigürasyonuyla) açılır veya dosya konumu gösterilir. Ayarlar `bin\Release\MaliyetAyarlar\` (ilk çalıştırmada oluşur). Parça özellikleri: `IMALAT`, `FIYAT`, `PARA_BIRIMI`, `KAYNAK_BOYU_MM`. |
 
 ### Teknik Resim
 | Komut | Ne yapar |

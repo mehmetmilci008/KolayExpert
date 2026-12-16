@@ -23,6 +23,8 @@ namespace KolayMaliyet
         TextBox txtDetay, txtElektrik, txtUsd, txtEur, txtEkIscilik;
         Label lblDurum, lblOzet, lblElektrikKaynak;
         ProgressBar pb;
+        ContextMenuStrip satirMenu;
+        Kalem menuKalem;
         bool yukleniyor;
 
         // sütun adları
@@ -120,6 +122,29 @@ namespace KolayMaliyet
             grid.CellValueChanged += GridHucreDegisti;
             grid.CurrentCellDirtyStateChanged += delegate { if (grid.IsCurrentCellDirty && grid.CurrentCell is DataGridViewComboBoxCell) grid.CommitEdit(DataGridViewDataErrorContexts.Commit); };
             grid.DataError += delegate(object s, DataGridViewDataErrorEventArgs e) { e.ThrowException = false; };
+
+            // Sağ tık: parçayı SolidWorks'te aç
+            satirMenu = new ContextMenuStrip();
+            ToolStripMenuItem miAc = new ToolStripMenuItem("SolidWorks'te aç");
+            miAc.Font = new Font(miAc.Font, FontStyle.Bold);
+            miAc.Click += delegate { if (menuKalem != null) ParcayiAc(menuKalem); };
+            ToolStripMenuItem miKlasor = new ToolStripMenuItem("Dosya konumunu aç");
+            miKlasor.Click += delegate { if (menuKalem != null) KlasoruAc(menuKalem); };
+            satirMenu.Items.Add(miAc);
+            satirMenu.Items.Add(miKlasor);
+            grid.CellMouseDown += delegate(object s, DataGridViewCellMouseEventArgs e)
+            {
+                if (e.Button != MouseButtons.Right || e.RowIndex < 0) return;
+                Kalem k = grid.Rows[e.RowIndex].Tag as Kalem;
+                if (k == null) return;
+                if (grid.IsCurrentCellInEditMode) grid.EndEdit();
+                grid.ClearSelection();
+                grid.Rows[e.RowIndex].Selected = true;
+                try { grid.CurrentCell = grid.Rows[e.RowIndex].Cells[C_AD]; } catch { }
+                menuKalem = k;
+                miAc.Text = "SolidWorks'te aç:  " + k.P.Ad + (string.IsNullOrEmpty(k.P.Konfig) ? "" : "  [" + k.P.Konfig + "]");
+                satirMenu.Show(Cursor.Position);
+            };
 
             txtDetay = new TextBox();
             txtDetay.Multiline = true; txtDetay.ReadOnly = true; txtDetay.ScrollBars = ScrollBars.Both; txtDetay.WordWrap = false;
@@ -339,6 +364,51 @@ namespace KolayMaliyet
             foreach (DataGridViewRow r in grid.Rows) SatirYaz(r);
             OzetGuncelle();
             DetayGoster();
+        }
+
+        // ================================================================== PARÇA AÇMA
+        void ParcayiAc(Kalem k)
+        {
+            string yol = k.P.DosyaYolu;
+            if (string.IsNullOrEmpty(yol) || !File.Exists(yol))
+            {
+                MessageBox.Show(this, "Dosya bulunamadı:\r\n" + yol, "KolayMaliyet", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+            try
+            {
+                if (sw == null) sw = (SldWorks)Marshal.GetActiveObject("SldWorks.Application");
+                int tip = yol.EndsWith(".sldasm", StringComparison.OrdinalIgnoreCase) ? 2 : 1;
+                int hata = 0, uyari = 0;
+                // Montajda zaten yüklü olduğu için hızlı açılır; konfigürasyon montajdaki ile aynı
+                ModelDoc2 d = sw.OpenDoc6(yol, tip, 1 /* sessiz */, k.P.Konfig ?? "", ref hata, ref uyari);
+                if (d == null)
+                {
+                    MessageBox.Show(this, "Parça açılamadı (hata kodu " + hata + ").\r\n" + yol, "KolayMaliyet", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return;
+                }
+                int ae = 0;
+                object r = sw.ActivateDoc3(d.GetPathName(), false, 1 /* yeniden oluşturma */, ref ae);
+                if (r == null) sw.ActivateDoc3(d.GetTitle(), false, 1, ref ae);
+                if (!string.IsNullOrEmpty(k.P.Konfig)) { try { d.ShowConfiguration2(k.P.Konfig); } catch { } }
+                Durum(k.P.Ad + " SolidWorks'te açıldı.");
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(this, "SolidWorks'te açılamadı:\r\n" + ex.Message, "KolayMaliyet", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+        }
+
+        void KlasoruAc(Kalem k)
+        {
+            string yol = k.P.DosyaYolu;
+            if (string.IsNullOrEmpty(yol)) return;
+            try
+            {
+                if (File.Exists(yol)) Process.Start("explorer.exe", "/select,\"" + yol + "\"");
+                else Process.Start("explorer.exe", "\"" + Path.GetDirectoryName(yol) + "\"");
+            }
+            catch { }
         }
 
         // ================================================================== FİYATLAR
