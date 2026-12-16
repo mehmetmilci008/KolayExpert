@@ -72,6 +72,7 @@ namespace KolayMaliyet
             bAnaliz.TextImageRelation = TextImageRelation.ImageBeforeText; bAnaliz.Padding = new Padding(12, 0, 12, 0);
             bAnaliz.Anchor = AnchorStyles.Top | AnchorStyles.Right;
             bAnaliz.Click += delegate { Analiz(); };
+            bAnalizButon = bAnaliz;
             baslik.Controls.Add(lblLogo); baslik.Controls.Add(lblBaslik); baslik.Controls.Add(lblBaslikAlt); baslik.Controls.Add(bAnaliz);
             baslik.Resize += delegate { bAnaliz.Location = new Point(baslik.Width - bAnaliz.Width - 16, 11); };
 
@@ -87,13 +88,14 @@ namespace KolayMaliyet
             EkleIkon(ts, "Faturadan", Tema.G_FATURA, "Fabrika elektrik faturasından gerçek TL/kWh hesaplar", delegate { FaturadanHesapla(); });
             ts.Items.Add(new ToolStripSeparator());
             ts.Items.Add(GrupEtiketi("Satın alma"));
-            EkleIkon(ts, "İnternetten Fiyat", Tema.G_DUNYA, "Fiyatı eksik satın alma kalemleri için internetten tahmini fiyat çeker (onay sorar)", delegate { InternetFiyatSor(true); });
+            EkleIkon(ts, "İnternet Fiyatı", Tema.G_DUNYA, "Fiyatı eksik satın alma kalemleri için internetten tahmini fiyat çeker (onay sorar)", delegate { InternetFiyatSor(true); });
             EkleIkon(ts, "Fiyat Listesi", Tema.G_LISTE, "Satın alma fiyat listesini Excel'de açar", delegate { FiyatListesiAc(); });
             EkleIkon(ts, "Kaydet", Tema.G_KAYDET, "Satın alma fiyatlarını kaydeder", delegate { FiyatlariKaydet(); });
             ts.Items.Add(new ToolStripSeparator());
             ts.Items.Add(GrupEtiketi("Tablo"));
             FiltreAracCubugu(ts);
-            EkleIkon(ts, "Yeniden Hesapla", Tema.G_YENILE, "Ayar dosyalarını yeniden okuyup SolidWorks'e bağlanmadan hesaplar", delegate { AyarlariYenile(); });
+            YonetimAracCubugu(ts);
+            EkleIkon(ts, "Yenile", Tema.G_YENILE, "Ayar dosyalarını yeniden okuyup SolidWorks'e bağlanmadan hesaplar", delegate { AyarlariYenile(); });
             ts.Items.Add(new ToolStripSeparator());
             ts.Items.Add(GrupEtiketi("Rapor"));
             EkleIkon(ts, "Excel", Tema.G_TABLO, "Görünen satırları Excel (CSV) olarak dışa aktarır", delegate { CsvAktar(); });
@@ -124,6 +126,7 @@ namespace KolayMaliyet
 
             // ---------------------------------------------------------- özet kartları
             FlowLayoutPanel kartlar = KartlariKur();
+            KartFiltreleri();
 
             // ---------------------------------------------------------- tablo
             grid = new DataGridView();
@@ -138,6 +141,7 @@ namespace KolayMaliyet
             Sutun(C_NO, "#", 40, true);
             Sutun(C_AD, "Parça", 250, true);
             Sutun(C_KONFIG, "Konfig.", 95, true);
+            Sutun(C_UST, "Üst montaj", 130, true);
             Sutun(C_ADET, "Adet", 52, true);
             DataGridViewComboBoxColumn ct = new DataGridViewComboBoxColumn();
             ct.Name = C_TIP; ct.HeaderText = "İmalat tipi"; ct.Width = 118; ct.FlatStyle = FlatStyle.Flat;
@@ -162,6 +166,8 @@ namespace KolayMaliyet
             }
             grid.Columns[C_NO].DefaultCellStyle.ForeColor = Tema.SoluK;
             grid.Columns[C_KONFIG].DefaultCellStyle.ForeColor = Tema.SoluK;
+            grid.Columns[C_UST].DefaultCellStyle.ForeColor = Tema.SoluK;
+            GizliSutunlariUygula();
             grid.Columns[C_ISC].DefaultCellStyle.BackColor = Tema.ElleHucre;
             grid.Columns[C_TOP].DefaultCellStyle.Font = Tema.Yazi(9f, FontStyle.Bold);
             grid.Columns[C_TOP].DefaultCellStyle.ForeColor = Tema.Lacivert;
@@ -244,7 +250,11 @@ namespace KolayMaliyet
 
             Controls.Add(sc);
             Controls.Add(kartlar);
-            Controls.Add(ust);
+            Panel ustDis = new Panel(); ustDis.Dock = DockStyle.Top; ustDis.Height = ust.Height; ustDis.BackColor = Color.White;
+            ust.Dock = DockStyle.Fill;
+            ustDis.Controls.Add(ust); ustDis.Controls.Add(AramaPaneli());
+            ustDis.Paint += delegate(object s, PaintEventArgs e) { using (Pen pn = new Pen(Tema.Cizgi)) e.Graphics.DrawLine(pn, 0, ustDis.Height - 1, ustDis.Width, ustDis.Height - 1); };
+            Controls.Add(ustDis);
             Controls.Add(ts);
             Controls.Add(baslik);
             Controls.Add(ss);
@@ -277,6 +287,7 @@ namespace KolayMaliyet
         // ================================================================== ANALİZ
         void Analiz()
         {
+            if (analizSuruyor) { iptalIstendi = true; return; }
             ModelDoc2 doc = null;
             try
             {
@@ -299,14 +310,24 @@ namespace KolayMaliyet
             List<ParcaVerisi> parcalar;
             try
             {
+                iptalIstendi = false;
+                AnalizButonuDurumu(true);
+                Stopwatch arayuz = Stopwatch.StartNew();
                 parcalar = Montaj.Tara(doc, ay, delegate(int i, int n, string ad)
                 {
+                    // büyük montajlarda arayüzü her bileşende değil ~10 kez/sn güncelle
+                    if (i != n && arayuz.ElapsedMilliseconds < 100) return;
+                    arayuz.Restart();
                     pb.Maximum = Math.Max(1, n); pb.Value = Math.Min(i, pb.Maximum);
-                    Durum(string.Format("İnceleniyor {0}/{1}: {2}", i, n, ad));
-                }, uyarilar);
+                    double kalanSn = i > 5 ? sure.Elapsed.TotalSeconds / i * (n - i) : 0;
+                    Durum(string.Format("İnceleniyor {0} / {1}  ({2})  {3}   •   Durdurmak için Esc", i, n, ad,
+                        kalanSn > 1 ? "kalan ~" + (kalanSn > 90 ? Sayi.Yaz(kalanSn / 60, 0) + " dk" : Sayi.Yaz(kalanSn, 0) + " sn") : ""));
+                }, uyarilar, delegate { return iptalIstendi; });
+                AnalizButonuDurumu(false);
             }
             catch (Exception ex)
             {
+                AnalizButonuDurumu(false);
                 Cursor = Cursors.Default; pb.Visible = false;
                 MessageBox.Show("Montaj okunurken hata: " + ex.Message, "KolayMaliyet"); return;
             }
@@ -314,7 +335,7 @@ namespace KolayMaliyet
             foreach (ParcaVerisi p in parcalar)
             {
                 Kalem k = new Kalem(); k.P = p;
-                k.S = hes.Hesapla(p, null);
+                k.S = hes.Hesapla(p, null);   // satın alma parçalarında geometri zaten okunmadı
                 kalemler.Add(k);
             }
             kalemler.Sort(delegate(Kalem a, Kalem b)
@@ -334,19 +355,26 @@ namespace KolayMaliyet
         void TabloDoldur()
         {
             yukleniyor = true;
-            filtreler.Clear(); siraSutun = null;
+            filtreler.Clear(); siraSutun = null; sadeceEksik = false;
+            grid.SuspendLayout();
+            bool gorunur = grid.Visible;
+            grid.Visible = false;   // doldururken her hücrede yeniden çizim olmasın (5000+ satır)
             grid.Rows.Clear();
+            OzellikSutunlariKur();
             foreach (DataGridViewColumn c in grid.Columns) { c.HeaderText = c.HeaderText.TrimEnd(' ', '⧩'); c.HeaderCell.SortGlyphDirection = SortOrder.None; c.HeaderCell.Style.BackColor = Color.Empty; }
             grid.EnableHeadersVisualStyles = false;
-            int no = 1;
-            foreach (Kalem k in kalemler)
+            if (kalemler.Count > 0) grid.Rows.Add(kalemler.Count);
+            for (int i = 0; i < kalemler.Count; i++)
             {
-                int r = grid.Rows.Add();
-                grid.Rows[r].Tag = k;
-                grid.Rows[r].Cells[C_NO].Value = no++;
-                SatirYaz(grid.Rows[r]);
+                DataGridViewRow row = grid.Rows[i];
+                row.Tag = kalemler[i];
+                row.Cells[C_NO].Value = i + 1;
+                SatirYaz(row);
             }
+            grid.ResumeLayout();
+            grid.Visible = gorunur;
             yukleniyor = false;
+            if (aramaMetni.Length > 0) FiltreUygula();
             OzetGuncelle();
         }
 
@@ -358,6 +386,7 @@ namespace KolayMaliyet
             s.IscilikTL = k.ElleIscilik;
             row.Cells[C_AD].Value = k.P.Ad + (k.P.Montaj ? "  [montaj]" : "");
             row.Cells[C_KONFIG].Value = k.P.Konfig;
+            OzellikHucreleriniYaz(row, k);
             row.Cells[C_ADET].Value = k.P.Adet;
             row.Cells[C_TIP].Value = s.Tip;
             row.Cells[C_MALZ].Value = s.Tip == Tipler.SATINALMA ? "-" : s.MalzemeGrubu;
@@ -375,13 +404,16 @@ namespace KolayMaliyet
             Color renk = Color.Empty;
             if (s.FiyatEksik) renk = Tema.EksikFiyat;
             else if (s.Tip == Tipler.HARIC) renk = Tema.Haric;
-            foreach (DataGridViewCell c in row.Cells) if (c.OwningColumn.Name != C_ISC) c.Style.BackColor = renk;
-            row.DefaultCellStyle.ForeColor = s.Tip == Tipler.HARIC ? Tema.SoluK : Color.Empty;
-            if (s.Tip == Tipler.SATINALMA)
-            {
-                row.Cells[C_SARF].Style.BackColor = s.FiyatEksik ? Tema.EksikHucre : s.InternetFiyati ? Tema.InternetHucre : Tema.ElleHucre;
-                row.Cells[C_SARF].ToolTipText = s.FiyatEksik ? "Birim fiyatı buraya yazıp Enter'a basın (ör. 125  /  1.250,50  /  12 USD). Otomatik kaydedilir." : "";
-            }
+            // Renkler satır düzeyinde (hücre başına stil 5000 satırda çok yavaş)
+            if (row.DefaultCellStyle.BackColor != renk) row.DefaultCellStyle.BackColor = renk;
+            Color yazi = s.Tip == Tipler.HARIC ? Tema.SoluK : Color.Empty;
+            if (row.DefaultCellStyle.ForeColor != yazi) row.DefaultCellStyle.ForeColor = yazi;
+            DataGridViewCell sarf = row.Cells[C_SARF];
+            Color sarfRenk = s.Tip != Tipler.SATINALMA ? Color.Empty : s.FiyatEksik ? Tema.EksikHucre : s.InternetFiyati ? Tema.InternetHucre : Tema.ElleHucre;
+            if (sarfRenk != Color.Empty || sarf.HasStyle) sarf.Style.BackColor = sarfRenk;
+            DataGridViewCell isc = row.Cells[C_ISC];
+            if (renk != Color.Empty || isc.HasStyle) isc.Style.BackColor = renk == Color.Empty ? Color.Empty : Tema.ElleHucre;
+            sarf.ToolTipText = s.Tip == Tipler.SATINALMA && s.FiyatEksik ? "Birim fiyatı buraya yazıp Enter'a basın (ör. 125  /  1.250,50  /  12 USD). Otomatik kaydedilir." : "";
             yukleniyor = eski;
         }
 
@@ -399,7 +431,7 @@ namespace KolayMaliyet
             if (col == C_TIP)
             {
                 k.ElleTip = sv;
-                k.S = hes.Hesapla(k.P, sv);
+                k.S = HesaplaKalem(k, sv);
             }
             else if (col == C_ISC)
             {
@@ -664,16 +696,23 @@ namespace KolayMaliyet
             string yol = DosyaSor("CSV (Excel)|*.csv", "csv");
             if (yol == null) return;
             StringBuilder sb = new StringBuilder();
-            sb.AppendLine("Parça;Konfig;Adet;Tip;Malzeme;Stok;Stok kg;Malzeme TL;Tezgah dk;kWh;Elektrik TL;Sarf/Fason/Satın alma TL;İşçilik TL;Birim TL;Toplam TL");
-            foreach (Kalem k in GorunenKalemler())
+            List<string> ozSutun = new List<string>();
+            foreach (DataGridViewColumn c in grid.Columns) if (c.Name.StartsWith(OZ) && c.Visible) ozSutun.Add(c.Name);
+            StringBuilder bas = new StringBuilder("Parça;Konfig;Üst montaj;Adet;Tip;Malzeme;Stok;Stok kg;Malzeme TL;Tezgah dk;kWh;Elektrik TL;Sarf/Fason/Satın alma TL;İşçilik TL;Birim TL;Toplam TL");
+            foreach (string c in ozSutun) bas.Append(";" + Csv(c.Substring(OZ.Length)));
+            sb.AppendLine(bas.ToString());
+            foreach (DataGridViewRow row in GorunenSatirlar())
             {
+                Kalem k = (Kalem)row.Tag;
                 Sonuc s = k.S;
-                sb.AppendLine(string.Join(";", new string[] {
-                    Csv(k.P.Ad), Csv(k.P.Konfig), k.P.Adet.ToString(), s.Tip, Csv(s.MalzemeGrubu), Csv(s.Stok),
+                List<string> h = new List<string>(new string[] {
+                    Csv(k.P.Ad), Csv(k.P.Konfig), Csv(k.P.UstMontaj), k.P.Adet.ToString(), s.Tip, Csv(s.MalzemeGrubu), Csv(s.Stok),
                     Sayi.Yaz(s.StokKg, 3), Sayi.Yaz(G(s.MalzemeTL), 2), Sayi.Yaz(s.TezgahDk, 2), Sayi.Yaz(s.EnerjiKWh, 3),
-                    Sayi.Yaz(s.EnerjiTL, 2), Sayi.Yaz(s.SarfTL, 2), Sayi.Yaz(k.ElleIscilik, 2), Sayi.Yaz(s.BirimTL, 2), Sayi.Yaz(k.Toplam, 2) }));
+                    Sayi.Yaz(s.EnerjiTL, 2), Sayi.Yaz(s.SarfTL, 2), Sayi.Yaz(k.ElleIscilik, 2), Sayi.Yaz(s.BirimTL, 2), Sayi.Yaz(k.Toplam, 2) });
+                foreach (string c in ozSutun) h.Add(Csv(row.Cells[c].Value == null ? "" : row.Cells[c].Value.ToString()));
+                sb.AppendLine(string.Join(";", h.ToArray()));
             }
-            sb.AppendLine(";;;;;;;;;;;;Ek işçilik;;" + Sayi.Yaz(Sayi.Oku(txtEkIscilik.Text, 0), 2));
+            sb.AppendLine(";;;;;;;;;;;;;Ek işçilik;;" + Sayi.Yaz(Sayi.Oku(txtEkIscilik.Text, 0), 2));
             File.WriteAllText(yol, sb.ToString(), new UTF8Encoding(true));
             try { Process.Start(yol); } catch { }
         }

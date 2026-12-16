@@ -18,7 +18,7 @@ namespace KolayMaliyet
     {
         public delegate void Ilerleme(int i, int n, string ad);
 
-        public static List<ParcaVerisi> Tara(ModelDoc2 doc, Ayarlar ay, Ilerleme ilerle, List<string> uyarilar)
+        public static List<ParcaVerisi> Tara(ModelDoc2 doc, Ayarlar ay, Ilerleme ilerle, List<string> uyarilar, Func<bool> iptalMi)
         {
             List<ParcaVerisi> liste = new List<ParcaVerisi>();
             int tip = doc.GetType();
@@ -50,6 +50,7 @@ namespace KolayMaliyet
                 string ad = "";
                 try { ad = c.Name2; } catch { }
                 if (ilerle != null) ilerle(i + 1, bilesenler.Count, ad);
+                if (iptalMi != null && iptalMi()) { uyarilar.Add("Analiz kullanıcı tarafından durduruldu (" + i + " / " + bilesenler.Count + " bileşen)."); break; }
                 try
                 {
                     if (UstAtlandi(c, atlanan)) { atlanan.Add(ad); continue; }
@@ -73,7 +74,9 @@ namespace KolayMaliyet
                         foreach (string k in ay.Y("Genel", "SatinAlmaKlasorleri", "").Split('|'))
                             if (k.Trim().Length > 1 && yk.Contains(k.Trim().ToLowerInvariant())) { m.SatinAlmaKlasoru = true; break; }
 
-                        bool tekKalem = m.OzelTip == Tipler.SATINALMA || m.SatinAlmaKlasoru || (!double.IsNaN(m.OzelFiyat) && m.OzelFiyat > 0) || !altAc;
+                        string sn;
+                        bool tekKalem = m.OzelTip == Tipler.SATINALMA || m.SatinAlmaKlasoru || (!double.IsNaN(m.OzelFiyat) && m.OzelFiyat > 0) || !altAc
+                                        || (!Tipler.Gecerli(m.OzelTip) && Hesaplayici.SatinAlmaMi(m, ay, out sn));
                         bool kaynakli = m.OzelTip == Tipler.KAYNAK;
                         if (tekKalem || kaynakli)
                         {

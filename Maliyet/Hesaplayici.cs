@@ -47,9 +47,7 @@ namespace KolayMaliyet
         public string TipBelirle(ParcaVerisi p, out string neden)
         {
             if (Tipler.Gecerli(p.OzelTip)) { neden = "özel özellik: " + p.OzelTip; return p.OzelTip; }
-            if (p.Toolbox && ay.S("Genel", "ToolboxSatinAlma", 1) > 0) { neden = "Toolbox parçası"; return Tipler.SATINALMA; }
-            if (p.SatinAlmaKlasoru) { neden = "satın alma klasöründe"; return Tipler.SATINALMA; }
-            if (!double.IsNaN(p.OzelFiyat) && p.OzelFiyat > 0) { neden = "FIYAT özelliği var"; return Tipler.SATINALMA; }
+            if (SatinAlmaMi(p, ay, out neden)) return Tipler.SATINALMA;
             if (p.Montaj) { neden = "alt montaj"; return Tipler.SATINALMA; }
             if (p.GovdeSayisi == 0) { neden = "katı gövde yok"; return Tipler.HARIC; }
             if (p.SacMetal) { neden = "sac levha unsuru"; return Tipler.SAC; }
@@ -85,6 +83,8 @@ namespace KolayMaliyet
             dt.AppendLine(string.Format("Malzeme: '{0}' -> {1}   | net hacim {2} cm³, net {3} kg | kutu {4} x {5} x {6} mm",
                 p.MalzemeAdi.Length > 0 ? p.MalzemeAdi : "(atanmamış)", m.Ad, Sayi.Yaz(p.Hacim / 1000, 1),
                 Sayi.Yaz(p.Hacim * m.Yogunluk * 1e-6, 3), Sayi.Yaz(p.Kutu[0], 1), Sayi.Yaz(p.Kutu[1], 1), Sayi.Yaz(p.Kutu[2], 1)));
+            if (!p.GeometriOkundu && tip != Tipler.SATINALMA && tip != Tipler.HARIC)
+                dt.AppendLine("! Geometri okunmadı (satın alma olarak tespit edilmişti). SolidWorks montajı açıkken tipi tekrar seçin.");
             try
             {
                 switch (tip)
@@ -505,6 +505,62 @@ namespace KolayMaliyet
                 }
             }
             if (double.IsNaN(s.SarfTL)) { s.SarfTL = 0; s.FiyatEksik = true; dt.AppendLine("! Döviz kuru yok"); }
+        }
+
+        // ------------------------------------------------------------------ satın alma tespit kuralları
+        static string Normal(string s)
+        {
+            return (s ?? "").ToLower(new System.Globalization.CultureInfo("tr-TR"))
+                .Replace("ı", "i").Replace("ş", "s").Replace("ğ", "g").Replace("ü", "u").Replace("ö", "o").Replace("ç", "c").Trim();
+        }
+
+        public const string VarsayilanOzellikAdlari = "Tedarik|Tedarik Tipi|Tedarik Şekli|Temin|Temin Şekli|Kaynak|Make/Buy|MakeBuy|Make or Buy|Üretim|Üretim Tipi|İmalat Tipi|Parça Tipi|Malzeme Tipi|Tip|Type|Kategori|Category|Sınıf|Grup|Procurement|Source";
+        public const string VarsayilanDegerler = "satın alma|satinalma|satın alınan|satın alınacak|satin al|hazır|hazir|standart|standard|ticari|katalog|purchased|purchase|buy|bought|vendor|commercial|off-the-shelf|cots|tedarikçi|dış alım|ithal";
+        public const string VarsayilanStokKodu = @"^S[A-ZÇĞİÖŞÜ]{3}\d{4}\b";
+
+        /// <summary>
+        /// Parça satın alma mı? Sırayla: Toolbox, satın alma klasörü, FIYAT özelliği, özellik değeri kuralı, stok kodu deseni.
+        /// </summary>
+        public static bool SatinAlmaMi(ParcaVerisi p, Ayarlar ay, out string neden)
+        {
+            neden = "";
+            if (p.Toolbox && ay.S("Genel", "ToolboxSatinAlma", 1) > 0) { neden = "Toolbox parçası"; return true; }
+            if (p.SatinAlmaKlasoru) { neden = "satın alma klasöründe"; return true; }
+            if (!double.IsNaN(p.OzelFiyat) && p.OzelFiyat > 0) { neden = "FIYAT özelliği var"; return true; }
+            const string B = "SatinAlmaTespit";
+            if (ay.S(B, "OzellikKurali", 1) > 0 && p.Ozellikler.Count > 0)
+            {
+                string[] adlar = ay.Y(B, "OzellikAdlari", VarsayilanOzellikAdlari).Split('|');
+                string[] degerler = ay.Y(B, "Degerler", VarsayilanDegerler).Split('|');
+                bool herOzellik = Array.Exists(adlar, delegate(string a) { return a.Trim() == "*"; });
+                foreach (KeyValuePair<string, string> oz in p.Ozellikler)
+                {
+                    if (string.IsNullOrEmpty(oz.Value)) continue;
+                    string na = Normal(oz.Key);
+                    bool adUygun = herOzellik || Array.Exists(adlar, delegate(string a) { return a.Trim().Length > 0 && Normal(a) == na; });
+                    if (!adUygun) continue;
+                    string nv = Normal(oz.Value);
+                    foreach (string d in degerler)
+                    {
+                        string nd = Normal(d);
+                        if (nd.Length < 2) continue;
+                        // kelime olarak geçmeli ("buy" -> "buyuk" eşleşmesin)
+                        if (System.Text.RegularExpressions.Regex.IsMatch(nv, "(^|[^a-z0-9])" + System.Text.RegularExpressions.Regex.Escape(nd) + "($|[^a-z0-9])"))
+                        { neden = string.Format("özellik: {0} = {1}", oz.Key, oz.Value); return true; }
+                    }
+                }
+            }
+            if (ay.S(B, "StokKoduKurali", 1) > 0)
+            {
+                string desen = ay.Y(B, "StokKoduDeseni", VarsayilanStokKodu);
+                try
+                {
+                    if (desen.Length > 0 && System.Text.RegularExpressions.Regex.IsMatch(p.Ad ?? "", desen))
+                    { neden = "stok kodu deseni (" + StokKodu(p.Ad) + ")"; return true; }
+                }
+                catch { }
+            }
+            return false;
         }
 
         public SatinAlmaKalemi SatinAlmaBul(ParcaVerisi p)

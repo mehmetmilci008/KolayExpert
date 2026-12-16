@@ -40,7 +40,7 @@ namespace KolayMaliyet
                 toplu.DropDownItems.Add(mi);
             }
             ts.Items.Add(toplu);
-            EkleIkon(ts, "Filtreleri Temizle", Tema.G_FILTRE_SIL, "Tüm sütun filtrelerini kaldırır", delegate { FiltreleriTemizle(); });
+            EkleIkon(ts, "Temizle", Tema.G_FILTRE_SIL, "Tüm sütun filtrelerini kaldırır", delegate { FiltreleriTemizle(); });
         }
 
         static Image RenkNoktasi(Color c)
@@ -90,7 +90,7 @@ namespace KolayMaliyet
             return r;
         }
 
-        bool FiltreVar { get { return filtreler.Count > 0; } }
+        bool FiltreVar { get { return filtreler.Count > 0 || EkFiltreVar; } }
 
         void TopluTipAta(List<DataGridViewRow> satirlar, string tip, string ne)
         {
@@ -102,7 +102,7 @@ namespace KolayMaliyet
             {
                 Kalem k = (Kalem)row.Tag;
                 k.ElleTip = tip;
-                k.S = hes.Hesapla(k.P, tip);
+                k.S = HesaplaKalem(k, tip);
                 SatirYaz(row);
             }
             Cursor = Cursors.Default;
@@ -161,6 +161,7 @@ namespace KolayMaliyet
                 bool ok = true;
                 foreach (KeyValuePair<string, HashSet<string>> f in filtreler)
                     if (!f.Value.Contains(HucreMetni(row, f.Key))) { ok = false; break; }
+                if (ok) ok = EkKosullarUygun(row);
                 row.Visible = ok;
                 if (ok) gorunen++;
             }
@@ -171,12 +172,16 @@ namespace KolayMaliyet
                 c.HeaderCell.Style.BackColor = filtreler.ContainsKey(c.Name) ? Tema.Uyari : Color.Empty;
             }
             OzetGuncelle();
-            Durum(FiltreVar ? string.Format("Filtre: {0} / {1} satır görünüyor.", gorunen, grid.Rows.Count) : "Filtre yok.");
+            Durum(FiltreVar ? string.Format("Filtre: {0} / {1} satır görünüyor{2}{3}.", gorunen, grid.Rows.Count,
+                sadeceEksik ? "  •  yalnız eksik fiyatlar" : "", aramaMetni.Length > 0 ? "  •  arama: \"" + aramaMetni + "\"" : "") : "Filtre yok.");
         }
 
         void FiltreleriTemizle()
         {
             filtreler.Clear();
+            sadeceEksik = false;
+            if (txtAra != null && txtAra.Text.Length > 0) { txtAra.Text = ""; araZamanlayici.Stop(); }
+            aramaMetni = "";
             FiltreUygula();
         }
 

@@ -95,6 +95,11 @@ namespace KolayMaliyet
         public List<Delik> Delikler = new List<Delik>();
         public int BaglamaYonSayisi = 1;
         public List<string> Uyarilar = new List<string>();
+        /// <summary>Tüm özel özellikler (dosya + konfigürasyon; konfigürasyondaki değer önceliklidir)</summary>
+        public Dictionary<string, string> Ozellikler = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        /// <summary>false: satın alma olduğu için geometri okunmadı (gerekirse sonradan okunur)</summary>
+        public bool GeometriOkundu = true;
+        public object Bilesen, Belge;   // geometriyi sonradan okumak için (Component2, ModelDoc2)
     }
 
     public class YuzVeri
@@ -142,6 +147,39 @@ namespace KolayMaliyet
 
             if (doc.GetType() != 1) return p; // montaj: sadece özellikler
 
+            // Satın alma parçası (kural/özellik/stok kodu/klasör): geometriyi okuma -> büyük montajlarda çok hızlı
+            string neden;
+            bool elleImalat = Tipler.Gecerli(p.OzelTip) && p.OzelTip != Tipler.SATINALMA;
+            if (!elleImalat && ay.S("SatinAlmaTespit", "GeometriAtla", 1) > 0 &&
+                (p.OzelTip == Tipler.SATINALMA || Hesaplayici.SatinAlmaMi(p, ay, out neden)))
+            {
+                p.Bilesen = comp; p.Belge = doc;
+                p.GeometriOkundu = false;
+                p.GovdeSayisi = 1;
+                return p;
+            }
+            GeometriKismi(comp, doc, p, ay);
+            return p;
+        }
+
+        /// <summary>Satın alma diye geometrisi atlanmış parçanın geometrisini sonradan okur (tip elle değiştirilince)</summary>
+        public static bool GeometriTamamla(ParcaVerisi p, Ayarlar ay)
+        {
+            if (p.GeometriOkundu) return true;
+            try
+            {
+                ModelDoc2 doc = p.Belge as ModelDoc2;
+                if (doc == null) return false;
+                p.GovdeSayisi = 0;
+                GeometriKismi(p.Bilesen as Component2, doc, p, ay);
+                p.GeometriOkundu = true;
+                return true;
+            }
+            catch (Exception ex) { p.Uyarilar.Add("Geometri sonradan okunamadı (montaj kapalı olabilir): " + ex.Message); return false; }
+        }
+
+        static void GeometriKismi(Component2 comp, ModelDoc2 doc, ParcaVerisi p, Ayarlar ay)
+        {
             PartDoc part = (PartDoc)doc;
             try
             {
@@ -161,7 +199,7 @@ namespace KolayMaliyet
             if (gArr == null) { try { gArr = part.GetBodies2(0, true) as object[]; } catch { } }
             if (gArr != null) foreach (object o in gArr) if (o is Body2) govdeler.Add((Body2)o);
             p.GovdeSayisi = govdeler.Count;
-            if (govdeler.Count == 0) { p.Uyarilar.Add("Katı gövde bulunamadı"); return p; }
+            if (govdeler.Count == 0) { p.Uyarilar.Add("Katı gövde bulunamadı"); return; }
 
             List<YuzVeri> yuzler = new List<YuzVeri>();
             foreach (Body2 g in govdeler)
@@ -187,7 +225,6 @@ namespace KolayMaliyet
             if (eks != null) p.Donel = ProfilCikar(eks, yuzler, p.Hacim);
             DelikleriBul(yuzler, p);
             p.BaglamaYonSayisi = BaglamaYonleri(yuzler, p);
-            return p;
         }
 
         // ---------------------------------------------------------------- özellikler
@@ -211,8 +248,33 @@ namespace KolayMaliyet
             return "";
         }
 
+        /// <summary>Dosya ve konfigürasyon özelliklerinin hepsini okur (Property Tab Builder alanları dahil)</summary>
+        public static void TumOzellikler(ModelDoc2 doc, ParcaVerisi p)
+        {
+            foreach (string k in new string[] { "", p.Konfig ?? "" })
+            {
+                try
+                {
+                    CustomPropertyManager cpm = doc.Extension.get_CustomPropertyManager(k);
+                    if (cpm == null) continue;
+                    string[] adlar = cpm.GetNames() as string[];
+                    if (adlar == null) continue;
+                    foreach (string ad in adlar)
+                    {
+                        if (string.IsNullOrEmpty(ad)) continue;
+                        string val, res;
+                        cpm.Get4(ad, false, out val, out res);
+                        string v = !string.IsNullOrEmpty(res) ? res : (val ?? "");
+                        if (k.Length > 0 || !p.Ozellikler.ContainsKey(ad)) p.Ozellikler[ad.Trim()] = v.Trim();
+                    }
+                }
+                catch { }
+            }
+        }
+
         public static void OzellikleriOku(ModelDoc2 doc, ParcaVerisi p, Ayarlar ay)
         {
+            TumOzellikler(doc, p);
             p.OzelTip = Ozellik(doc, p.Konfig, ay.Y("Genel", "OzellikTip", "IMALAT")).ToUpperInvariant()
                 .Replace("İ", "I").Replace("Ş", "S").Replace("Ç", "C").Replace("Ö", "O").Replace("Ü", "U").Replace("Ğ", "G").Replace(" ", "");
             if (p.OzelTip == "SATINALMA" || p.OzelTip == "SATIN" || p.OzelTip == "HAZIR") p.OzelTip = "SATINALMA";
