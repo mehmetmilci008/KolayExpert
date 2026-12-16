@@ -32,10 +32,10 @@ namespace KolayExpert
         /// <summary>
         /// SolidWorks komut grubu ikonlarını grup numarasına göre önbelleğe alır. İkonlar değiştiğinde
         /// bu sayı artırılır; böylece SolidWorks grupları yeni sayar ve ikonları yeniden yükler.
-        /// v1.0–1.5.4: 0  →  v1.5.5 (resimli ikonlar): 100  →  v1.6 (sade ikonlar): 200
+        /// v1.0–1.5.4: 0  →  v1.5.5 (resimli ikonlar): 100  →  v1.6 (sade ikonlar): 200  →  v1.7 (Maliyet ikonu): 300
         /// </summary>
-        private const int GroupIdBase = 200;
-        private static readonly int[] OldGroupIds = { 1, 2, 3, 4, 5, 6, 101, 102, 103, 104, 105, 106 };
+        private const int GroupIdBase = 300;
+        private static readonly int[] OldGroupIds = { 1, 2, 3, 4, 5, 6, 101, 102, 103, 104, 105, 106, 201, 202, 203, 204, 205, 206 };
 
         // ------------------------------------------------------------------
         //  Komut tanımları
@@ -110,6 +110,7 @@ namespace KolayExpert
                     new CmdDef("Kütle", "Kütle, hacim, yüzey alanı ve ağırlık merkezi (sac ise açınım da).", "Cmd_Kutle", "Kullanım: Parça açıkken ya da montajda bileşen seçip çalıştırın."),
                     new CmdDef("Resmi Aç", "Parçanın aynı adlı teknik resmini açar.", "Cmd_CizimAc", "Kullanım: Parça açıkken ya da montajda bileşen seçip çalıştırın."),
                     new CmdDef("Renkler", "RAL kataloğu: renk seçip parçalara tıklayarak boyayın.", "Cmd_RenkKatalog", "Kullanım: Renk seçin, 'Boyama modu'nu açın, parçalara tıklayın."),
+                    new CmdDef("Maliyet", "Montaj maliyeti: malzeme, torna/freze süresi (takım yolu simülasyonu), elektrik, sac, kaynak, satın alma. İşçilik elle girilir.", "Cmd_Maliyet", "Kullanım: Montaj açıkken çalıştırıp 'Montajı Analiz Et'e basın. Ayarlar: bin\\Release\\MaliyetAyarlar."),
                 }
             },
             new GroupDef
@@ -348,6 +349,7 @@ namespace KolayExpert
         public void Cmd_Kutle()   { Run(AssemblyCommands.MassReport); }
         public void Cmd_CizimAc() { Run(AssemblyCommands.OpenDrawing); }
         public void Cmd_RenkKatalog() { Run(AssemblyCommands.ColorCatalog); }
+        public void Cmd_Maliyet() { Run(delegate { new KolayMaliyet.AnaForm(_swApp).Show(Ui.Owner); }); }
 
         // Teknik resim
         public void Cmd_QrEkle()  { Run(DrawingCommands.AddQr); }

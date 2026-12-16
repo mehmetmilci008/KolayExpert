@@ -179,6 +179,13 @@ def i_renk_katalog(c):
     p.circle(256, 400, 18, solid=True, w=6)
     return p.im
 
+def i_maliyet(c):
+    p = Pen(c)
+    p.circle(200, 300, 150)
+    p.circle(330, 190, 130)
+    p.text("₺", 330, 195, 170)
+    return p.im
+
 def i_qr(c):
     p = Pen(c)
     for (x, y) in [(70, 70), (302, 70), (70, 302)]:
@@ -219,7 +226,7 @@ GROUPS = {
     "sac": [i_acinim, i_toplu_acinim, i_sac_rapor, i_kalinlik, i_sac_ozellik, i_dosya_adi],
     "exp": [i_pdf, i_dwg, i_step, i_toplu_cizim, i_toplu_step, i_topla],
     "prp": [i_ozellik, i_toplu_ozellik, i_std_ozellik],
-    "asm": [i_bom, i_renklendir, i_renk_sil, i_goster, i_kutle, i_resim_ac, i_renk_katalog],
+    "asm": [i_bom, i_renklendir, i_renk_sil, i_goster, i_kutle, i_resim_ac, i_renk_katalog, i_maliyet],
     "drw": [i_qr, i_toplu_qr],
     "tol": [i_kaydet, i_klasor, i_ayarlar, i_hakkinda],
 }

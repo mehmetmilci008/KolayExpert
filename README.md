@@ -5,7 +5,7 @@ Parça, montaj ve çizim dokümanlarında aynı sekme görünür; komutlar ayrı
 
 ![KolayExpert ribbon](docs/ribbon.png)
 
-## Komutlar (28 adet)
+## Komutlar (29 adet)
 
 ### Sac Metal
 | Komut | Ne yapar |
@@ -43,6 +43,7 @@ Parça, montaj ve çizim dokümanlarında aynı sekme görünür; komutlar ayrı
 | **Tümünü Göster** | Gizli bileşenleri gösterir; istenirse bastırılmışları geri yükler. |
 | **Kütle Raporu** | Kütle, hacim, yüzey alanı, yoğunluk, ağırlık merkezi (+ sac ise kalınlık ve açınım). |
 | **Çizimi Aç** | Aktif / seçili parçanın aynı adlı çizimini açar. |
+| **Maliyet** | Montaj maliyet hesabı (işçilik hariç, elle eklenir). Parçaları TORNA / FREZE / SAC / KAYNAK / SATINALMA / DÖKÜM olarak sınıflar; stok ölçüsünü çıkarır, torna takım yolunu simüle eder (kaba/ince paso, delme, kesme), freze, lazer/abkant, kaynak teli/gazı hesaplar. Elektrik = kc × talaş hacmi / verim + bekleme gücü × süre; birim fiyat internetten (veya faturadan), döviz TCMB'den. Tablo, CSV ve HTML rapor. Ayarlar `bin\Release\MaliyetAyarlar\` (ilk çalıştırmada oluşur). Parça özellikleri: `IMALAT`, `FIYAT`, `PARA_BIRIMI`, `KAYNAK_BOYU_MM`. |
 
 ### Teknik Resim
 | Komut | Ne yapar |
@@ -98,6 +99,7 @@ Core/Sw.cs                 SolidWorks API yardımcıları (açma/kapama, montaj 
 Core/SheetMetal.cs         Sac bilgisi okuma (kalınlık, kesim listesi, açınım kutusu) ve DXF dışa aktarım
 Core/Settings.cs           Ayarlar (XML)
 Commands/*.cs              Komut grupları (Sac, Dışa Aktar, Özellik, Montaj, Araçlar)
+Maliyet/*.cs               Maliyet hesabı (geometri okuma, torna simülasyonu, maliyet motoru, form, rapor)
 UI/*.cs                    Formlar (ilerleme, sonuç, özellik editörü, ayarlar)
 Icons/                     Ribbon ikonları (20–128 px)
 tools/make_icons.py        İkon üretici (Python + Pillow)
