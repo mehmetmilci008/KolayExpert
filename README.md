@@ -55,7 +55,7 @@ Parça, montaj ve çizim dokümanlarında aynı sekme görünür; komutlar ayrı
 **Toplu Kaydet** (klasördeki tüm dosyaları güncel sürümle yeniden kaydeder), **Klasörü Aç**, **Ayarlar**, **Hakkında**.
 
 ## Ayarlar
-- **Ribbon düğme yazıları:** `Altinda` (varsayılan: büyük resimli ikon, adı altında), `Yaninda` (küçük ikon + ad), `Yok` (sadece ikon). Fareyle her ikonun üzerine gelince ne yaptığı ve nasıl kullanıldığı görünür. Değişiklik SolidWorks yeniden başlatılınca uygulanır.
+- **Ribbon düğme yazıları:** `Altinda` (varsayılan: büyük resimli ikon, adı altında), `Yaninda` (küçük ikon + ad), `Yok` (sadece ikon). Düğmenin altında kısa ad yazar; fareyle üzerine gelince ne yaptığı ve nasıl kullanıldığı görünür. Değişiklik SolidWorks yeniden başlatılınca uygulanır.
 `Ayarlar` komutu ile (dosya: `%AppData%\KolayExpert\ayarlar.xml`):
 - **Açınım konfigürasyonu:** MontajdaKullanilan / AktifKonfigurasyon / TumKonfigurasyonlar / HerSeferindeSor (tüm konfigürasyonlarda dosya adına otomatik `{KONF}` eklenir)
 - **Rapor formatı:** Excel (resimli) veya CSV, resim boyutu

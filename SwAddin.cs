@@ -34,8 +34,8 @@ namespace KolayExpert
         /// bu sayı artırılır; böylece SolidWorks grupları yeni sayar ve ikonları yeniden yükler.
         /// v1.0–1.5.4: 0  →  v1.5.5 (resimli ikonlar): 100  →  v1.6 (sade ikonlar): 200  →  v1.7 (Maliyet ikonu): 300
         /// </summary>
-        private const int GroupIdBase = 300;
-        private static readonly int[] OldGroupIds = { 1, 2, 3, 4, 5, 6, 101, 102, 103, 104, 105, 106, 201, 202, 203, 204, 205, 206 };
+        private const int GroupIdBase = 400;
+        private static readonly int[] OldGroupIds = { 1, 2, 3, 4, 5, 6, 101, 102, 103, 104, 105, 106, 201, 202, 203, 204, 205, 206, 301, 302, 303, 304, 305, 306 };
 
         // ------------------------------------------------------------------
         //  Komut tanımları
@@ -49,7 +49,7 @@ namespace KolayExpert
             public CmdDef(string name, string tip, string callback, string usage = "") { Name = name; Tip = tip; Callback = callback; Usage = usage; }
 
             /// <summary>Fareyle üzerine gelince görünen açıklama: ne yapar + nasıl kullanılır.</summary>
-            public string ToolTip { get { return string.IsNullOrEmpty(Usage) ? Tip : Tip + "\n\n" + Usage; } }
+            public string Aciklama { get { return string.IsNullOrEmpty(Usage) ? Tip : Tip + "\n\n" + Usage; } }
         }
 
         private class GroupDef
@@ -244,7 +244,9 @@ namespace KolayExpert
                 for (int i = 0; i < g.Cmds.Length; i++)
                 {
                     CmdDef c = g.Cmds[i];
-                    idx[i] = cg.AddCommandItem2(c.Name, -1, c.Tip, c.ToolTip, i, c.Callback, "", gid * 100 + i, menuToolbar);
+                    // SolidWorks ribbon düğmesinin altındaki yazı ToolTip parametresinden alınır: kısa ad verilir.
+                    // Uzun açıklama + kullanım HintString'e gider (üzerine gelince açıklama olarak görünür).
+                    idx[i] = cg.AddCommandItem2(c.Name, -1, c.Aciklama, c.Name, i, c.Callback, "", gid * 100 + i, menuToolbar);
                     if (idx[i] < 0) Log.Write("  komut eklenemedi: " + c.Name);
                 }
                 foreach (string f in strip) if (!File.Exists(f)) Log.Write("  ikon dosyası YOK: " + f);
