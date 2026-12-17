@@ -19,6 +19,9 @@ namespace KolayMaliyet
         public string Not = "";
         public bool Elle;           // süre/fiyat elle girildi
         public bool SureGerekli;    // otomatik hesaplanamadı, süre girilmeli
+        public double HamDk = double.NaN;   // kalibrasyon öncesi hesaplanan süre
+        public double Katsayi = 1;          // uygulanan kalibrasyon katsayısı
+        public string Yontem = "";          // süre nasıl bulundu: simülasyon / özellik / kaba tahmin / elle
     }
 
     /// <summary>Kullanıcının rota talimatı (elle düzenleme / ROTA özelliği)</summary>
@@ -271,6 +274,7 @@ namespace KolayMaliyet
                     son.Add(a);
                 }
             }
+            Kalibre(son);
             s.Rota = son;
             s.RotaKaynagi = kaynak;
 
@@ -292,6 +296,7 @@ namespace KolayMaliyet
                     else dt.Append(new string(' ', 44));
                     if (a.TL > 0) dt.AppendFormat("   {0} TL", Sayi.Yaz(a.TL, 2));
                     if (a.Elle) dt.Append("   (elle)");
+                    else if (Math.Abs(a.Katsayi - 1) > 0.001) dt.AppendFormat("   (hesap {0} dk x{1} kalibrasyon)", Sayi.Yaz(a.HamDk, 2), Sayi.Yaz(a.Katsayi, 2));
                     if (a.SureGerekli) dt.Append("   ! süre girin");
                     if (!string.IsNullOrEmpty(a.Not)) dt.Append("   " + a.Not);
                     dt.AppendLine();
@@ -335,13 +340,117 @@ namespace KolayMaliyet
                 if (f.Fiyat <= 0) a.Not += " — fiyatı ayarlardan veya tablodan girin";
                 return a;
             }
-            // temel hesapta olmayan tezgah adımı: süre elle girilmeli
-            double g, b, ay2; TezgahDegerleri(islem, out g, out b, out ay2);
-            a.AyarDk = ay2;
-            a.KWh = b * 0.3 * ay2 / 60.0;
-            a.SureGerekli = true;
-            a.Not = "otomatik süre yok";
+            // temel hesapta olmayan tezgah adımı: geometriden tahmin, olmazsa ağırlığa göre kaba tahmin
+            return TahminiAdim(p, m, islem);
+        }
+
+        /// <summary>Rotaya sonradan eklenen tezgah adımının süresini otomatik bulur (elle süre girmeye gerek kalmaz)</summary>
+        RotaAdimi TahminiAdim(ParcaVerisi p, Malzeme m, string islem)
+        {
+            Sonuc tmp = new Sonuc();
+            StringBuilder t = new StringBuilder();
+            RotaAdimi bulunan = null;
+            try
+            {
+                bool geo = p.GeometriOkundu && p.Hacim > 0;
+                switch (islem)
+                {
+                    case Islemler.TORNA:
+                    case Islemler.TESTERE:
+                        if (geo && p.Donel != null && p.Donel.R != null && p.Donel.R.Length > 0) Torna(p, m, tmp, t);
+                        else if (geo && islem == Islemler.TESTERE) Freze(p, m, tmp, t, false);
+                        break;
+                    case Islemler.FREZE:
+                        if (geo && p.Kutu != null) Freze(p, m, tmp, t, false);
+                        break;
+                    case Islemler.LAZER:
+                    case Islemler.ABKANT:
+                        if (geo && p.SacKalinlik > 0) Sac(p, m, tmp, t);
+                        break;
+                    case Islemler.KAYNAK:
+                        if (geo) Kaynak(p, m, tmp, t);
+                        break;
+                    case Islemler.DELME:
+                        if (geo && p.Delikler.Count > 0)
+                        {
+                            RotaAdimi d = new RotaAdimi(); d.Islem = islem;
+                            double maxDevir = ay.S("Matkap", "MaxDevir_dk", 2500), ek = ay.S("Matkap", "DelikEkSure_sn", 20);
+                            double kesme = 0;
+                            foreach (Delik dl in p.Delikler) d.Dk += DelikSure(dl, m, maxDevir, ek);
+                            foreach (Delik dl in p.Delikler) kesme += Math.PI * dl.Cap * dl.Cap / 4 * dl.Derinlik;
+                            double g, b, ayar; TezgahDegerleri(islem, out g, out b, out ayar);
+                            d.AyarDk = ayar;
+                            d.KWh = Enerji(m.Kc, kesme, 0.75, b, d.Dk) + b * 0.3 * ayar / 60.0;
+                            d.Not = p.Delikler.Count + " delik (modelden)";
+                            bulunan = d;
+                        }
+                        break;
+                }
+            }
+            catch { }
+            if (bulunan == null)
+                foreach (RotaAdimi x in tmp.Rota) if (x.Islem == islem && x.Dk > 0) { bulunan = x; break; }
+            if (bulunan != null)
+            {
+                bulunan.Yontem = "modelden hesap";
+                if (string.IsNullOrEmpty(bulunan.Not) || !bulunan.Not.Contains("modelden")) bulunan.Not = (bulunan.Not + " — modelden hesaplandı").Trim(' ', '—');
+                return bulunan;
+            }
+            return KabaTahmin(p, m, islem);
+        }
+
+        public const string VarsayilanSureTahmini =
+            "TESTERE=0.5;0.15|TORNA=4;2.5|FREZE=6;3|DELME=1;0.4|TASLAMA=3;1.5|LAZER=0.5;0.4|ABKANT=0.5;0.3|KAYNAK=3;1.5";
+
+        /// <summary>Geometri yokken: süre = sabit + kg x katsayı (ayarlar.ini [SureTahmini]). Kalibrasyonla düzelir.</summary>
+        RotaAdimi KabaTahmin(ParcaVerisi p, Malzeme m, string islem)
+        {
+            RotaAdimi a = new RotaAdimi(); a.Islem = islem;
+            double sabit = 3, kgBasi = 1.5;
+            foreach (string parca in ay.Y("SureTahmini", "Liste", VarsayilanSureTahmini).Split('|'))
+            {
+                int e = parca.IndexOf('=');
+                if (e <= 0 || parca.Substring(0, e).Trim().ToUpperInvariant() != islem) continue;
+                string[] d = parca.Substring(e + 1).Split(';');
+                sabit = Sayi.Oku(d[0], sabit);
+                if (d.Length > 1) kgBasi = Sayi.Oku(d[1], kgBasi);
+            }
+            double kg = p.Hacim > 0 && m != null ? p.Hacim * m.Yogunluk * 1e-6 : 0;
+            if (kg <= 0 && p.Kutu != null && p.Kutu.Length == 3) kg = p.Kutu[0] * p.Kutu[1] * p.Kutu[2] * 7.85e-6 * 0.5;
+            if (kg <= 0) kg = 1;
+            double g, b, ayar; TezgahDegerleri(islem, out g, out b, out ayar);
+            a.Dk = sabit + kgBasi * kg;
+            if (islem == Islemler.ABKANT && p.BukumSayisi > 0) a.Dk = sabit + p.BukumSayisi * ay.S("Sac", "BukumSuresi_sn", 12) / 60.0;
+            a.AyarDk = ayar;
+            a.KWh = (b + g * 0.4) * a.Dk / 60.0 + b * 0.3 * ayar / 60.0;
+            a.Yontem = "kaba tahmin";
+            a.Not = string.Format("kaba tahmin: {0} + {1} x {2} kg (kalibrasyonla düzelir)", Sayi.Yaz(sabit, 1), Sayi.Yaz(kgBasi, 2), Sayi.Yaz(kg, 2));
             return a;
+        }
+
+        // ================================================================== kalibrasyon
+        /// <summary>Tezgah başına katsayı: gerçek süre / hesaplanan süre (ayarlar.ini [Kalibrasyon]). Elle girilen adımlara uygulanmaz.</summary>
+        public double Katsayi(string islem)
+        {
+            double k = ay.S("Kalibrasyon", islem, 1);
+            return k > 0.05 && k < 20 ? k : 1;
+        }
+
+        void Kalibre(List<RotaAdimi> rota)
+        {
+            foreach (RotaAdimi a in rota)
+            {
+                if (double.IsNaN(a.HamDk)) a.HamDk = a.Dk;
+                if (string.IsNullOrEmpty(a.Yontem)) a.Yontem = "simülasyon";
+                if (a.Elle || !Islemler.TezgahMi(a.Islem) || a.Dk <= 0) { if (a.Elle) a.Yontem = "elle"; continue; }
+                double f = Katsayi(a.Islem);
+                if (Math.Abs(f - 1) < 0.001) continue;
+                double g, b, ayar; TezgahDegerleri(a.Islem, out g, out b, out ayar);
+                double ekKWh = b * a.Dk * (f - 1) / 60.0;       // uzayan/kısalan süre bekleme gücüyle
+                a.KWh = Math.Max(a.KWh * 0.3, a.KWh + ekKWh);
+                a.Dk *= f;
+                a.Katsayi = f;
+            }
         }
     }
 }

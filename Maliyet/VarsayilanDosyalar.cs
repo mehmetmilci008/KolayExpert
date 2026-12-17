@@ -140,10 +140,22 @@ YuzeyOrani=0.35
 DuzYuzeyOrani=0.15
 
 [Matkap]
-; Elle eklenen 'Matkap' adımı için (süreyi rota panelinden girersiniz)
+; Rotaya eklenen 'Matkap' adımı: süre modeldeki deliklerden hesaplanır
 Guc_kW=2.2
 BeklemeGucu_kW=0.4
 BaglamaSuresi_dk=2
+MaxDevir_dk=2500
+DelikEkSure_sn=20
+
+[SureTahmini]
+; Modelden hesaplanamayan adımlar için kaba tahmin: ISLEM=sabit dk;kg başına dk  (kalibrasyonla düzelir)
+Liste=TESTERE=0.5;0.15|TORNA=4;2.5|FREZE=6;3|DELME=1;0.4|TASLAMA=3;1.5|LAZER=0.5;0.4|ABKANT=0.5;0.3|KAYNAK=3;1.5
+
+[Kalibrasyon]
+; Tezgah katsayısı = gerçek süre / hesaplanan süre. 'Operasyon > Süre kalibrasyonu' penceresi otomatik doldurur.
+; Ör. TORNA=1.35 -> hesaplanan torna süreleri %35 uzatılır (tüm parçalarda). Elle girilen sürelere uygulanmaz.
+TORNA=1
+FREZE=1
 
 [FasonIslemler]
 ; Dışarıda yaptırılan işlemler: KOD=birim;fiyat;görünen ad   (birim: kg, m2 veya adet; fiyat TL)

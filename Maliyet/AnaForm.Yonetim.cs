@@ -27,7 +27,8 @@ namespace KolayMaliyet
         {
             string t = tip;
             if (string.IsNullOrEmpty(t)) { string n; t = hes.TipBelirle(k.P, out n); }
-            if (!k.P.GeometriOkundu && t != Tipler.SATINALMA && t != Tipler.HARIC)
+            bool tezgahAdimi = k.ElleRota != null && k.ElleRota.Exists(delegate(RotaTalimat x) { return Islemler.TezgahMi(x.Islem); });
+            if (!k.P.GeometriOkundu && ((t != Tipler.SATINALMA && t != Tipler.HARIC) || tezgahAdimi))
             {
                 Cursor eski = Cursor; Cursor = Cursors.WaitCursor;
                 lblDurum.Text = k.P.Ad + " geometrisi okunuyor...";

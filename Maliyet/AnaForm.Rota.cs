@@ -91,11 +91,16 @@ namespace KolayMaliyet
             if (op.DropDown is ToolStripDropDownMenu) op.DropDown.Renderer = new TemaCizici();
             ToolStripMenuItem ekle = new ToolStripMenuItem("Görünen satırlara işlem ekle");
             ToolStripMenuItem kaldir = new ToolStripMenuItem("Görünen satırlardan işlem kaldır");
+            ToolStripMenuItem kal = new ToolStripMenuItem("Süre kalibrasyonu (gerçek sürelerle düzelt)...");
+            kal.Font = Tema.Yazi(9f, FontStyle.Bold);
+            kal.Click += delegate { KalibrasyonPenceresi(); };
             ToolStripMenuItem yuk = new ToolStripMenuItem("Tezgah yükü (saat / kWh / fason)...");
             yuk.Click += delegate { TezgahYukuGoster(); };
             op.DropDownOpening += delegate { IslemMenusu(ekle.DropDownItems, true); IslemMenusu(kaldir.DropDownItems, false); };
             IslemMenusu(ekle.DropDownItems, true);
             IslemMenusu(kaldir.DropDownItems, false);
+            op.DropDownItems.Add(kal);
+            op.DropDownItems.Add(new ToolStripSeparator());
             op.DropDownItems.Add(ekle);
             op.DropDownItems.Add(kaldir);
             op.DropDownItems.Add(new ToolStripSeparator());
@@ -277,10 +282,11 @@ namespace KolayMaliyet
                 int i = rotaGrid.Rows.Add((++n * 10).ToString(), Islemler.Ad(a.Islem, ay),
                     tezgah ? Sayi.Yaz(a.Dk, 2) : "", tezgah && a.AyarDk > 0 ? Sayi.Yaz(a.AyarDk, 1) : "",
                     a.KWh > 0 ? Sayi.Yaz(a.KWh, 3) : "", a.TL > 0 || !tezgah ? Sayi.Yaz(a.TL, 2) : "", Sayi.Yaz(tutar, 2),
-                    (a.Elle ? "elle • " : "") + a.Not);
+                    (a.Elle ? "elle • " : (Math.Abs(a.Katsayi - 1) > 0.001 ? "kalibre x" + Sayi.Yaz(a.Katsayi, 2) + " (hesap " + Sayi.Yaz(a.HamDk, 2) + " dk) • " : "")) + a.Not);
                 DataGridViewRow r = rotaGrid.Rows[i];
                 r.Tag = a;
                 if (!tezgah) { r.Cells["dk"].ReadOnly = true; r.Cells["dk"].Style.BackColor = Color.White; }
+                if (a.Yontem == "kaba tahmin") { r.Cells["dk"].Style.ForeColor = Tema.TipRengi(Tipler.KAYNAK); r.Cells["dk"].ToolTipText = "Modelden hesaplanamadı, ağırlığa göre kaba tahmin. Kalibrasyonla düzelir veya süreyi yazın."; }
                 if (a.SureGerekli) { r.Cells["dk"].Style.BackColor = Tema.EksikHucre; r.Cells["dk"].ToolTipText = "Bu adımın süresi otomatik hesaplanamadı, dakika yazın."; }
                 Color c = Islemler.TezgahMi(a.Islem) ? Tema.Lacivert2 : Tema.TipRengi(Tipler.SAC);
                 r.Cells["islem"].Style.ForeColor = c;
