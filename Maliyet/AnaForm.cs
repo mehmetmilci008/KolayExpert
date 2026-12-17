@@ -138,7 +138,7 @@ namespace KolayMaliyet
             grid.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.None;
             grid.EditMode = DataGridViewEditMode.EditOnEnter;
             GridTemasi();
-            Sutun(C_NO, "#", 40, true);
+            Sutun(C_NO, "Sıra", 48, true);
             Sutun(C_AD, "Parça", 250, true);
             Sutun(C_KONFIG, "Konfig.", 95, true);
             Sutun(C_UST, "Üst montaj", 130, true);
@@ -159,12 +159,16 @@ namespace KolayMaliyet
             Sutun(C_ISC, "İşçilik TL (elle)", 92, false);
             Sutun(C_BIRIM, "Birim TL", 92, true);
             Sutun(C_TOP, "Toplam TL", 104, true);
+            ResimSutunuKur();
             foreach (string c in new string[] { C_KG, C_MTL, C_DK, C_KWH, C_ETL, C_SARF, C_ISC, C_BIRIM, C_TOP, C_ADET, C_NO })
             {
                 grid.Columns[c].DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleRight;
                 grid.Columns[c].HeaderCell.Style.Alignment = DataGridViewContentAlignment.MiddleRight;
             }
-            grid.Columns[C_NO].DefaultCellStyle.ForeColor = Tema.SoluK;
+            grid.Columns[C_NO].DefaultCellStyle.ForeColor = Tema.Lacivert2;
+            grid.Columns[C_NO].DefaultCellStyle.Font = Tema.Yazi(10f, FontStyle.Bold);
+            grid.Columns[C_NO].DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
+            grid.Columns[C_NO].HeaderCell.Style.Alignment = DataGridViewContentAlignment.MiddleCenter;
             grid.Columns[C_KONFIG].DefaultCellStyle.ForeColor = Tema.SoluK;
             grid.Columns[C_UST].DefaultCellStyle.ForeColor = Tema.SoluK;
             GizliSutunlariUygula();
@@ -228,7 +232,7 @@ namespace KolayMaliyet
             detayIc.Controls.Add(txtDetay);
             Panel detayKart = new Panel(); detayKart.Dock = DockStyle.Fill; detayKart.BackColor = Tema.Cizgi; detayKart.Padding = new Padding(1);
             Panel detayBeyaz = new Panel(); detayBeyaz.Dock = DockStyle.Fill; detayBeyaz.BackColor = Color.White;
-            detayBeyaz.Controls.Add(detayIc); detayBeyaz.Controls.Add(lblDetay);
+            detayBeyaz.Controls.Add(detayIc); detayBeyaz.Controls.Add(lblDetay); detayBeyaz.Controls.Add(DetayResimPaneli());
             detayKart.Controls.Add(detayBeyaz);
             Panel detayDis = new Panel(); detayDis.Dock = DockStyle.Fill; detayDis.Padding = new Padding(12, 4, 12, 8); detayDis.BackColor = Tema.Zemin;
             detayDis.Controls.Add(detayKart);
@@ -332,6 +336,8 @@ namespace KolayMaliyet
                 MessageBox.Show("Montaj okunurken hata: " + ex.Message, "KolayMaliyet"); return;
             }
             kalemler.Clear();
+            foreach (Image im in kucukResim.Values) im.Dispose();
+            kucukResim.Clear(); resimYok.Clear(); resimKuyruk.Clear(); resimBekleyen.Clear();
             foreach (ParcaVerisi p in parcalar)
             {
                 Kalem k = new Kalem(); k.P = p;
@@ -368,13 +374,14 @@ namespace KolayMaliyet
             {
                 DataGridViewRow row = grid.Rows[i];
                 row.Tag = kalemler[i];
+                kalemler[i].No = i + 1;
                 row.Cells[C_NO].Value = i + 1;
                 SatirYaz(row);
             }
             grid.ResumeLayout();
             grid.Visible = gorunur;
             yukleniyor = false;
-            if (aramaMetni.Length > 0) FiltreUygula();
+            if (aramaMetni.Length > 0) FiltreUygula(); else Numarala();
             OzetGuncelle();
         }
 
@@ -471,6 +478,7 @@ namespace KolayMaliyet
             if (k == null) return;
             txtDetay.Text = k.S.Detay.Replace("\n", "\r\n").Replace("\r\r", "\r")
                 + "\r\nDosya: " + k.P.DosyaYolu + (string.IsNullOrEmpty(k.P.UstMontaj) ? "" : "\r\nÜst montaj: " + k.P.UstMontaj);
+            DetayResmiGuncelle();
         }
 
         void OzetGuncelle()
@@ -698,7 +706,7 @@ namespace KolayMaliyet
             StringBuilder sb = new StringBuilder();
             List<string> ozSutun = new List<string>();
             foreach (DataGridViewColumn c in grid.Columns) if (c.Name.StartsWith(OZ) && c.Visible) ozSutun.Add(c.Name);
-            StringBuilder bas = new StringBuilder("Parça;Konfig;Üst montaj;Adet;Tip;Malzeme;Stok;Stok kg;Malzeme TL;Tezgah dk;kWh;Elektrik TL;Sarf/Fason/Satın alma TL;İşçilik TL;Birim TL;Toplam TL");
+            StringBuilder bas = new StringBuilder("Sıra;Parça;Konfig;Üst montaj;Adet;Tip;Malzeme;Stok;Stok kg;Malzeme TL;Tezgah dk;kWh;Elektrik TL;Sarf/Fason/Satın alma TL;İşçilik TL;Birim TL;Toplam TL");
             foreach (string c in ozSutun) bas.Append(";" + Csv(c.Substring(OZ.Length)));
             sb.AppendLine(bas.ToString());
             foreach (DataGridViewRow row in GorunenSatirlar())
@@ -706,13 +714,13 @@ namespace KolayMaliyet
                 Kalem k = (Kalem)row.Tag;
                 Sonuc s = k.S;
                 List<string> h = new List<string>(new string[] {
-                    Csv(k.P.Ad), Csv(k.P.Konfig), Csv(k.P.UstMontaj), k.P.Adet.ToString(), s.Tip, Csv(s.MalzemeGrubu), Csv(s.Stok),
+                    Convert.ToString(row.Cells[C_NO].Value), Csv(k.P.Ad), Csv(k.P.Konfig), Csv(k.P.UstMontaj), k.P.Adet.ToString(), s.Tip, Csv(s.MalzemeGrubu), Csv(s.Stok),
                     Sayi.Yaz(s.StokKg, 3), Sayi.Yaz(G(s.MalzemeTL), 2), Sayi.Yaz(s.TezgahDk, 2), Sayi.Yaz(s.EnerjiKWh, 3),
                     Sayi.Yaz(s.EnerjiTL, 2), Sayi.Yaz(s.SarfTL, 2), Sayi.Yaz(k.ElleIscilik, 2), Sayi.Yaz(s.BirimTL, 2), Sayi.Yaz(k.Toplam, 2) });
                 foreach (string c in ozSutun) h.Add(Csv(row.Cells[c].Value == null ? "" : row.Cells[c].Value.ToString()));
                 sb.AppendLine(string.Join(";", h.ToArray()));
             }
-            sb.AppendLine(";;;;;;;;;;;;;Ek işçilik;;" + Sayi.Yaz(Sayi.Oku(txtEkIscilik.Text, 0), 2));
+            sb.AppendLine(";;;;;;;;;;;;;;Ek işçilik;;" + Sayi.Yaz(Sayi.Oku(txtEkIscilik.Text, 0), 2));
             File.WriteAllText(yol, sb.ToString(), new UTF8Encoding(true));
             try { Process.Start(yol); } catch { }
         }
@@ -724,7 +732,7 @@ namespace KolayMaliyet
             if (kalemler.Count == 0) { MessageBox.Show("Önce analiz yapın."); return; }
             string yol = DosyaSor("HTML|*.html", "html");
             if (yol == null) return;
-            File.WriteAllText(yol, Rapor.Html(montajAdi + (FiltreVar ? " (filtreli)" : ""), GorunenKalemler(), ay, Sayi.Oku(txtEkIscilik.Text, 0)), new UTF8Encoding(true));
+            File.WriteAllText(yol, Rapor.Html(montajAdi + (FiltreVar ? " (filtreli)" : ""), GorunenKalemler(), ay, ResimBase64, Sayi.Oku(txtEkIscilik.Text, 0)), new UTF8Encoding(true));
             try { Process.Start(yol); } catch { }
         }
     }

@@ -136,10 +136,13 @@ namespace KolayMaliyet
                 DataGridViewRow a = (DataGridViewRow)x, b = (DataGridViewRow)y;
                 int c = sayisal ? HucreSayisi(a, sutun).CompareTo(HucreSayisi(b, sutun))
                                 : TRK.Compare(HucreMetni(a, sutun), HucreMetni(b, sutun), CompareOptions.IgnoreCase);
-                if (c == 0) c = HucreSayisi(a, C_NO).CompareTo(HucreSayisi(b, C_NO));
+                if (sutun == C_NO) c = 0;
+                if (c == 0) c = KalemNo(a).CompareTo(KalemNo(b));
                 return azalan ? -c : c;
             }
         }
+
+        static int KalemNo(DataGridViewRow r) { Kalem k = r.Tag as Kalem; return k == null ? 0 : k.No; }
 
         void Sirala(string sutun, bool azalan)
         {
@@ -148,12 +151,14 @@ namespace KolayMaliyet
             grid.Sort(new SatirKarsilastir(sutun, azalan));
             foreach (DataGridViewColumn c in grid.Columns)
                 c.HeaderCell.SortGlyphDirection = c.Name == sutun ? (azalan ? SortOrder.Descending : SortOrder.Ascending) : SortOrder.None;
+            Numarala();
             Durum(string.Format("'{0}' sütununa göre {1} sıralandı.", grid.Columns[sutun].HeaderText.TrimEnd(' ', '⧩'), azalan ? "büyükten küçüğe" : "küçükten büyüğe"));
         }
 
         void FiltreUygula()
         {
             if (grid.IsCurrentCellInEditMode) grid.EndEdit();
+            DataGridViewRow onceki = grid.CurrentRow;
             grid.CurrentCell = null;
             int gorunen = 0;
             foreach (DataGridViewRow row in grid.Rows)
@@ -171,6 +176,11 @@ namespace KolayMaliyet
                 c.HeaderText = filtreler.ContainsKey(c.Name) ? h + " ⧩" : h;
                 c.HeaderCell.Style.BackColor = filtreler.ContainsKey(c.Name) ? Tema.Uyari : Color.Empty;
             }
+            Numarala();
+            // seçili satır hâlâ görünüyorsa seçimi koru, yoksa ilk görünen satırı seç
+            DataGridViewRow sec = onceki != null && onceki.Visible ? onceki : null;
+            if (sec == null) foreach (DataGridViewRow r in grid.Rows) if (r.Visible) { sec = r; break; }
+            if (sec != null) { try { grid.CurrentCell = sec.Cells[C_AD]; } catch { } }
             OzetGuncelle();
             Durum(FiltreVar ? string.Format("Filtre: {0} / {1} satır görünüyor{2}{3}.", gorunen, grid.Rows.Count,
                 sadeceEksik ? "  •  yalnız eksik fiyatlar" : "", aramaMetni.Length > 0 ? "  •  arama: \"" + aramaMetni + "\"" : "") : "Filtre yok.");
@@ -189,6 +199,7 @@ namespace KolayMaliyet
         {
             if (e.ColumnIndex < 0 || grid.Rows.Count == 0) return;
             string sutun = grid.Columns[e.ColumnIndex].Name;
+            if (sutun == C_RESIM) return;
             BaslikMenusuGoster(sutun, Cursor.Position);
         }
 

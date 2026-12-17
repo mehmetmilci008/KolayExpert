@@ -11,6 +11,7 @@ namespace KolayMaliyet
         public Sonuc S;
         public string ElleTip;           // kullanıcı tabloda tip değiştirdiyse
         public double ElleIscilik;       // TL / adet
+        public int No;                   // analizdeki kalem numarası (sıralamada eşitlik bozucu)
         public double Toplam { get { return S == null ? 0 : S.BirimTL * P.Adet; } }
     }
 

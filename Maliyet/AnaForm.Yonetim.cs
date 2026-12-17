@@ -41,6 +41,7 @@ namespace KolayMaliyet
         void YonetimAracCubugu(ToolStrip ts)
         {
             EkleIkon(ts, "Sütunlar", "\uE8A9", "Gösterilecek sütunları ve özel özellikleri (Property Tab Builder alanları) seçin", delegate { SutunSecici(); });
+            ResimDugmesi(ts);
             EkleIkon(ts, "Kurallar", "\uE8D7", "Satın alınan parçaların özellik değeri / stok koduyla otomatik tespit kuralları", delegate { KurallarPenceresi(); });
 
         }
@@ -74,7 +75,7 @@ namespace KolayMaliyet
             string a = aramaMetni.ToLower(TRK);
             foreach (DataGridViewColumn c in grid.Columns)
             {
-                if (!c.Visible) continue;
+                if (!c.Visible || c is DataGridViewImageColumn) continue;
                 object v = row.Cells[c.Index].Value;
                 if (v != null && v.ToString().ToLower(TRK).Contains(a)) return true;
             }
