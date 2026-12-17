@@ -155,7 +155,7 @@ namespace KolayMaliyet
             foreach (DataGridViewColumn c in grid.Columns)
             {
                 if (c.Name.StartsWith(OZ)) { if (c.Visible) oz.Add(c.Name.Substring(OZ.Length)); }
-                else if (!c.Visible) gizli.Add(c.Name);
+                else if (!c.Visible && !Zorunlu(c.Name)) gizli.Add(c.Name);
             }
             try
             {
@@ -165,11 +165,14 @@ namespace KolayMaliyet
             catch { }
         }
 
+        /// <summary>Gizlenemeyen sütunlar: Sıra ve Parça (Görünüm 'Resimler' düğmesiyle yönetilir)</summary>
+        static bool Zorunlu(string ad) { return ad == C_NO || ad == C_AD || ad == C_RESIM; }
+
         void GizliSutunlariUygula()
         {
             string g = ay.Y("Gorunum", "GizliSutunlar", "");
             foreach (string a in g.Split('|'))
-                if (a.Trim().Length > 0 && grid.Columns.Contains(a.Trim()) && a.Trim() != C_AD) grid.Columns[a.Trim()].Visible = false;
+                if (a.Trim().Length > 0 && grid.Columns.Contains(a.Trim()) && !Zorunlu(a.Trim())) grid.Columns[a.Trim()].Visible = false;
         }
 
         // ================================================================== sütun seçici
@@ -187,7 +190,7 @@ namespace KolayMaliyet
                     if (!string.IsNullOrEmpty(oz.Value)) { int n; dolu.TryGetValue(oz.Key, out n); dolu[oz.Key] = n + 1; }
 
             List<DataGridViewColumn> sutunlar = new List<DataGridViewColumn>();
-            foreach (DataGridViewColumn c in grid.Columns) if (c.Name != C_AD) sutunlar.Add(c);
+            foreach (DataGridViewColumn c in grid.Columns) if (!Zorunlu(c.Name)) sutunlar.Add(c);
             Dictionary<string, bool> isaret = new Dictionary<string, bool>();
             foreach (DataGridViewColumn c in sutunlar) isaret[c.Name] = c.Visible;
             Action doldur = delegate
