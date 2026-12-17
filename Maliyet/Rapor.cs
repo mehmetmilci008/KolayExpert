@@ -47,7 +47,7 @@ namespace KolayMaliyet
             h.Append("<br>");
             foreach (KeyValuePair<string, double> kv in tipTop) Kart(h, kv.Key, P(kv.Value));
 
-            h.Append("<table><tr><th>Sıra</th><th>Görünüm</th><th>Parça</th><th>Konfig.</th><th>Adet</th><th>Tip</th><th>Malzeme</th><th>Stok</th><th>kg</th>");
+            h.Append("<table><tr><th>Sıra</th><th>Görünüm</th><th>Parça</th><th>Konfig.</th><th>Adet</th><th>Tip</th><th>Operasyonlar</th><th>Malzeme</th><th>Stok</th><th>kg</th>");
             h.Append("<th>Malzeme TL</th><th>Tezgah dk</th><th>kWh</th><th>Elektrik TL</th><th>Sarf/Satın alma TL</th><th>İşçilik TL</th><th>Birim TL</th><th>Toplam TL</th></tr>");
             int no = 1;
             foreach (Kalem k in kalemler)
@@ -55,13 +55,13 @@ namespace KolayMaliyet
                 Sonuc s = k.S;
                 string b64 = resim != null ? resim(k) : null;
                 string img = b64 != null ? "<img src='data:image/png;base64," + b64 + "' width=56 height=56>" : "";
-                h.AppendFormat("<tr{0}><td class=s><b>{1}</b></td><td class=r>" + img + "</td><td>{2}</td><td>{3}</td><td class=s>{4}</td><td>{5}</td><td>{6}</td><td>{7}</td>",
-                    s.FiyatEksik ? " class=eksik" : "", no++, E(k.P.Ad), E(k.P.Konfig), k.P.Adet, s.Tip, E(s.Tip == Tipler.SATINALMA ? "-" : s.MalzemeGrubu), E(s.Stok));
+                h.AppendFormat("<tr{0}><td class=s><b>{1}</b></td><td class=r>" + img + "</td><td>{2}</td><td>{3}</td><td class=s>{4}</td><td>{5}</td><td>{8}</td><td>{6}</td><td>{7}</td>",
+                    s.FiyatEksik ? " class=eksik" : "", no++, E(k.P.Ad), E(k.P.Konfig), k.P.Adet, s.Tip, E(s.Tip == Tipler.SATINALMA ? "-" : s.MalzemeGrubu), E(s.Stok), E(Islemler.Metin(s.Rota, ay)));
                 h.AppendFormat("<td class=s>{0}</td><td class=s>{1}</td><td class=s>{2}</td><td class=s>{3}</td><td class=s>{4}</td><td class=s>{5}</td><td class=s>{6}</td><td class=s>{7}</td><td class=s><b>{8}</b></td></tr>",
                     Sayi.Yaz(s.StokKg, 3), P(s.MalzemeTL), Sayi.Yaz(s.TezgahDk, 2), Sayi.Yaz(s.EnerjiKWh, 3), P(s.EnerjiTL), P(s.SarfTL), P(k.ElleIscilik), P(s.BirimTL), P(k.Toplam));
             }
-            if (ekIscilik != 0) h.AppendFormat("<tr><td colspan=16>Ek işçilik / genel gider</td><td class=s><b>{0}</b></td></tr>", P(ekIscilik));
-            h.AppendFormat("<tr><th colspan=16 style='text-align:right'>GENEL TOPLAM</th><th class=s>{0}</th></tr></table>", P(top));
+            if (ekIscilik != 0) h.AppendFormat("<tr><td colspan=17>Ek işçilik / genel gider</td><td class=s><b>{0}</b></td></tr>", P(ekIscilik));
+            h.AppendFormat("<tr><th colspan=17 style='text-align:right'>GENEL TOPLAM</th><th class=s>{0}</th></tr></table>", P(top));
 
             h.Append("<h3>Parça detayları (takım yolu / hesap adımları)</h3>");
             foreach (Kalem k in kalemler)

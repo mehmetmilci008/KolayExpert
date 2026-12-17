@@ -122,6 +122,39 @@ MatkapSiniri_mm=30
 ; Delik başına yanaşma/çıkma ve gagalama kaybı (sn)
 DelikEkSure_sn=4
 FireOrani=0.05
+; Tornadan sonra frezede kama kanalı/düzlem açılırken MRR oranı (dar kanalda tam MRR alınamaz)
+TornaSonrasiMRROrani=0.6
+
+[Taslama]
+; Silindirik / düzlem taşlama tezgahı
+Guc_kW=7.5
+BeklemeGucu_kW=2
+; Ortalama yük oranı (taşlarken çekilen güç / motor gücü)
+YukOrani=0.6
+BaglamaSuresi_dk=4
+; Taşlama hızı (cm² yüzey / dk, 0.2-0.3 mm talaş payıyla)
+Hiz_cm2_dk=12
+; Dönel parçada dış silindirik yüzeyin taşlanan oranı (yatak/rulman yerleri)
+YuzeyOrani=0.35
+; Dönel olmayan parçada toplam yüzeyin taşlanan oranı
+DuzYuzeyOrani=0.15
+
+[Matkap]
+; Elle eklenen 'Matkap' adımı için (süreyi rota panelinden girersiniz)
+Guc_kW=2.2
+BeklemeGucu_kW=0.4
+BaglamaSuresi_dk=2
+
+[FasonIslemler]
+; Dışarıda yaptırılan işlemler: KOD=birim;fiyat;görünen ad   (birim: kg, m2 veya adet; fiyat TL)
+; Fiyatlar ÖRNEKTİR, kendi tedarikçi fiyatlarınızla değiştirin. Yeni işlem ekleyebilirsiniz (| ile ayırın).
+Liste=ISIL=kg;40;Isıl işlem (ıslah/sertleştirme)|BOYA=m2;150;Boya|GALVANIZ=kg;30;Sıcak daldırma galvaniz|KAPLAMA=m2;250;Kaplama (krom/nikel)|FASON=adet;0;Diğer fason işlem
+
+[Rota]
+; Parçada bu özelliklerden biri doluysa rota oradan okunur. Örnek değer: Torna > Freze > Isıl İşlem > Taşlama
+OzellikAdlari=ROTA|Rota|OPERASYONLAR|Operasyonlar|Operasyon|İŞ AKIŞI|İş Akışı
+; Özellik kuralı: özellik doluysa (Yok/Hayır/- değilse) işlem otomatik eklenir. Özellik1,Özellik2=KOD | ...
+OzellikKurallari=Isıl İşlem,Isil Islem,Sertlik,Sertleştirme,Islah=ISIL|Taşlama,Taslama=TASLAMA|Boya,RAL,Renk=BOYA|Galvaniz=GALVANIZ|Kaplama=KAPLAMA
 
 [Testere]
 Guc_kW=1.5

@@ -233,6 +233,20 @@ namespace KolayMaliyet
                 new[] { "InternetFiyat", "Kaynak3", "Yandex Alışveriş|https://yandex.com.tr/shopping/search?text={q}" },
                 new[] { "InternetFiyat", "KDVDus", "1" },
                 new[] { "InternetFiyat", "KDVOrani", "0.20" },
+                new[] { "CNC_Freze", "TornaSonrasiMRROrani", "0.6" },
+                new[] { "Taslama", "Guc_kW", "7.5" },
+                new[] { "Taslama", "BeklemeGucu_kW", "2" },
+                new[] { "Taslama", "YukOrani", "0.6" },
+                new[] { "Taslama", "BaglamaSuresi_dk", "4" },
+                new[] { "Taslama", "Hiz_cm2_dk", "12" },
+                new[] { "Taslama", "YuzeyOrani", "0.35" },
+                new[] { "Taslama", "DuzYuzeyOrani", "0.15" },
+                new[] { "Matkap", "Guc_kW", "2.2" },
+                new[] { "Matkap", "BeklemeGucu_kW", "0.4" },
+                new[] { "Matkap", "BaglamaSuresi_dk", "2" },
+                new[] { "FasonIslemler", "Liste", Islemler.VarsayilanFason },
+                new[] { "Rota", "OzellikAdlari", "ROTA|Rota|OPERASYONLAR|Operasyonlar|Operasyon|İŞ AKIŞI|İş Akışı" },
+                new[] { "Rota", "OzellikKurallari", Islemler.VarsayilanOzellikKurallari },
             };
             try
             {

@@ -30,13 +30,17 @@ namespace KolayMaliyet
         public double IscilikTL;       // elle girilir
         public bool FiyatEksik;
         public bool InternetFiyati;    // fiyat internetten tahmini çekildi
+        public double SatinAlmaTL;     // hazır parça bedeli (SarfTL'ye dahildir)
+        public List<RotaAdimi> Rota = new List<RotaAdimi>();   // operasyon rotası (Testere → Torna → Freze → ...)
+        public string RotaKaynagi = "";
+        public bool SureEksik { get { foreach (RotaAdimi a in Rota) if (a.SureGerekli) return true; return false; } }
         public string Detay = "";
 
         public double BirimTL { get { return Guvenli(MalzemeTL) + Guvenli(EnerjiTL) + Guvenli(SarfTL) + Guvenli(IscilikTL); } }
         static double Guvenli(double d) { return double.IsNaN(d) || double.IsInfinity(d) ? 0 : d; }
     }
 
-    public class Hesaplayici
+    public partial class Hesaplayici
     {
         readonly Ayarlar ay;
         public Hesaplayici(Ayarlar a) { ay = a; }
@@ -70,7 +74,17 @@ namespace KolayMaliyet
             return Tipler.FREZE;
         }
 
-        public Sonuc Hesapla(ParcaVerisi p, string tip)
+        public Sonuc Hesapla(ParcaVerisi p, string tip) { return Hesapla(p, tip, null); }
+
+        RotaAdimi Adim(Sonuc s, string islem, double dk, double ayar, double kwh, double tl, string not)
+        {
+            RotaAdimi a = new RotaAdimi(); a.Islem = islem; a.Dk = dk; a.AyarDk = ayar; a.KWh = kwh; a.TL = tl; a.Not = not ?? "";
+            s.Rota.Add(a);
+            return a;
+        }
+
+        /// <summary>elleRota: kullanıcının düzenlediği operasyon rotası (null = otomatik / ROTA özelliği)</summary>
+        public Sonuc Hesapla(ParcaVerisi p, string tip, List<RotaTalimat> elleRota)
         {
             Sonuc s = new Sonuc();
             string neden = "";
@@ -99,6 +113,11 @@ namespace KolayMaliyet
                 }
             }
             catch (Exception ex) { dt.AppendLine("HESAP HATASI: " + ex.Message); }
+            if (tip != Tipler.HARIC)
+            {
+                try { RotaUygula(p, m, s, dt, elleRota); }
+                catch (Exception ex) { dt.AppendLine("ROTA HATASI: " + ex.Message); }
+            }
             s.EnerjiTL = s.EnerjiKWh * ElektrikFiyati;
             if (double.IsNaN(s.MalzemeTL)) { s.FiyatEksik = true; dt.AppendLine("! Döviz kuru alınamadı: USD/EUR fiyatlı malzeme TL'ye çevrilemedi"); }
             if (s.EnerjiKWh > 0)
@@ -184,53 +203,64 @@ namespace KolayMaliyet
             double alinPayi = Math.Max(0.2, (tp.CubuktanKes ? boyPay - kesG : boyPay) / 2.0);
             IslemeSonucu r = TornaSim.Calistir(d, D / 2.0, alinPayi, tp);
 
-            // İkincil işlemler: eksen dışı delikler ve frezelenen hacim (kama kanalı, düzlem vb.)
-            double ekDk = 0, ekHacim = 0;
-            FrezeParam fp = FrezeParametre();
-            double delikHacmi = 0;
-            int disDelik = 0;
-            foreach (Delik dl in p.Delikler)
-            {
-                if (dl.Eksenel) continue;
-                disDelik++;
-                ekDk += DelikSure(dl, m, fp.MaxDevir, fp.DelikEkSn);
-                delikHacmi += Math.PI * dl.Cap * dl.Cap / 4 * dl.Derinlik;
-            }
-            double kalan = d.ZarfHacmi - p.Hacim - delikHacmi;
-            if (kalan > 0.01 * d.ZarfHacmi && kalan > 50)
-            {
-                double mrr = m.FrezeMRR * 1000.0;  // mm3/dk
-                double t = kalan / mrr;
-                Operasyon fo = new Operasyon();
-                fo.Ad = "Frezeleme (kanal/düzlem)";
-                fo.KesmeDk = t; fo.BosDk = 0.5 + fp.TakimDegSn / 60.0; fo.Hacim = kalan;
-                fo.Not = "torna sonrası freze/C ekseni";
-                r.Ops.Add(fo);
-                ekHacim += kalan;
-            }
-            if (disDelik > 0)
-            {
-                Operasyon dop = new Operasyon();
-                dop.Ad = string.Format("Radyal/eksen dışı delik ({0})", disDelik);
-                dop.KesmeDk = ekDk; dop.Hacim = delikHacmi;
-                r.Ops.Add(dop);
-            }
-
             // Testere ile stok kesimi
             double kesitCm2 = Math.PI / 4 * D * D / 100.0;
             double testereDk = kesitCm2 / Math.Max(1, m.TestereHiz);
             double testereKWh = Enerji(m.Kc, Math.PI / 4 * D * D * 1.5, ay.S("Testere", "Verim", 0.75), ay.S("Testere", "BeklemeGucu_kW", 0.4), testereDk);
+            Adim(s, Islemler.TESTERE, testereDk, 0, testereKWh, 0, string.Format("Ø{0} çubuk kesimi", Sayi.Yaz(D, 0)));
 
-            s.TezgahDk = r.ToplamDk;
-            s.AyarDk = r.BaglamaDk;
             double tornaBekleme = ay.S(B, "BeklemeGucu_kW", 3.0);
-            s.EnerjiKWh = Enerji(m.Kc, r.Hacim, tp.Verim, tornaBekleme, r.ToplamDk)
-                        + tornaBekleme * 0.3 * r.BaglamaDk / 60.0
-                        + testereKWh;
-            dt.AppendLine("Takım yolu simülasyonu:");
+            double tornaKWh = Enerji(m.Kc, r.Hacim, tp.Verim, tornaBekleme, r.ToplamDk) + tornaBekleme * 0.3 * r.BaglamaDk / 60.0;
+            Adim(s, Islemler.TORNA, r.ToplamDk, r.BaglamaDk, tornaKWh, 0, r.BaglamaSayisi + " bağlama");
+            dt.AppendLine("CNC torna takım yolu simülasyonu:");
             dt.AppendLine(r.Rapor());
-            dt.AppendLine(string.Format("Testere stok kesimi: {0} dk", Sayi.Yaz(testereDk, 2)));
-            s.TezgahDk += testereDk;
+
+            // 2. operasyon: tornada çıkmayan hacim (kama kanalı, düzlem, cep) ve eksen dışı delikler -> CNC FREZE
+            FrezeParam fp = FrezeParametre();
+            IslemeSonucu fr = new IslemeSonucu();
+            double delikHacmi = 0;
+            Operasyon dop = new Operasyon();
+            Dictionary<double, bool> delikCap = new Dictionary<double, bool>();
+            foreach (Delik dl in p.Delikler)
+            {
+                if (dl.Eksenel) continue;
+                dop.KesmeDk += DelikSure(dl, m, fp.MaxDevir, 0);
+                dop.BosDk += fp.DelikEkSn / 60.0;
+                delikHacmi += Math.PI * dl.Cap * dl.Cap / 4 * dl.Derinlik;
+                delikCap[Math.Round(dl.Cap, 1)] = true;
+                dop.Paso++;
+            }
+            double kalan = d.ZarfHacmi - p.Hacim - delikHacmi;
+            bool frezeVar = false;
+            if (kalan > 0.01 * d.ZarfHacmi && kalan > 50)
+            {
+                double mrr = m.FrezeMRR * 1000.0 * ay.S("CNC_Freze", "TornaSonrasiMRROrani", 0.6);  // kanal/cepte tam MRR alınamaz
+                double guc = m.Kc * mrr / 60.0 / 1e6;
+                if (guc > fp.MilGucuKW * fp.Verim) { mrr *= fp.MilGucuKW * fp.Verim / guc; fr.GucSinirinaTakildi = true; }
+                Operasyon fo = new Operasyon();
+                fo.Ad = "Kanal / düzlem frezeleme";
+                fo.KesmeDk = kalan / mrr; fo.BosDk = fo.KesmeDk * 0.15 + fp.TakimDegSn / 60.0; fo.Hacim = kalan;
+                fo.Not = string.Format("MRR {0} cm³/dk", Sayi.Yaz(mrr / 1000, 0));
+                fr.Ops.Add(fo);
+                frezeVar = true;
+            }
+            if (dop.Paso > 0)
+            {
+                dop.Ad = string.Format("Radyal / eksen dışı delik ({0})", dop.Paso);
+                dop.Hacim = delikHacmi;
+                dop.BosDk += delikCap.Count * fp.TakimDegSn / 60.0;
+                fr.Ops.Add(dop);
+                frezeVar = true;
+            }
+            if (frezeVar)
+            {
+                fr.BaglamaSayisi = 1;
+                fr.BaglamaDk = fp.BaglamaDk;
+                double frezeKWh = Enerji(m.Kc, fr.Hacim, fp.Verim, fp.Bekleme, fr.ToplamDk) + fp.Bekleme * 0.3 * fr.BaglamaDk / 60.0;
+                Adim(s, Islemler.FREZE, fr.ToplamDk, fr.BaglamaDk, frezeKWh, 0, "torna sonrası (kanal/düzlem/delik)");
+                dt.AppendLine("CNC freze (2. operasyon):");
+                dt.AppendLine(fr.Rapor());
+            }
         }
 
         // ------------------------------------------------------------------ FREZE
@@ -338,17 +368,15 @@ namespace KolayMaliyet
 
             r.BaglamaSayisi = p.BaglamaYonSayisi;
             r.BaglamaDk = r.BaglamaSayisi * fp.BaglamaDk;
-            s.TezgahDk = r.ToplamDk;
-            s.AyarDk = r.BaglamaDk;
-            s.EnerjiKWh = Enerji(m.Kc, r.Hacim, fp.Verim, fp.Bekleme, r.ToplamDk) + fp.Bekleme * 0.3 * r.BaglamaDk / 60.0;
             if (!dokum)
             {
                 double kesitCm2 = sa * sb / 100.0;
                 double testereDk = kesitCm2 / Math.Max(1, m.TestereHiz);
-                s.EnerjiKWh += Enerji(m.Kc, sa * sb * 1.5, ay.S("Testere", "Verim", 0.75), ay.S("Testere", "BeklemeGucu_kW", 0.4), testereDk);
-                s.TezgahDk += testereDk;
-                r.Ops.Add(new Operasyon { Ad = "Testere stok kesimi", KesmeDk = testereDk });
+                double testereKWh = Enerji(m.Kc, sa * sb * 1.5, ay.S("Testere", "Verim", 0.75), ay.S("Testere", "BeklemeGucu_kW", 0.4), testereDk);
+                Adim(s, Islemler.TESTERE, testereDk, 0, testereKWh, 0, "blok kesimi");
             }
+            double frezeKWh = Enerji(m.Kc, r.Hacim, fp.Verim, fp.Bekleme, r.ToplamDk) + fp.Bekleme * 0.3 * r.BaglamaDk / 60.0;
+            Adim(s, Islemler.FREZE, r.ToplamDk, r.BaglamaDk, frezeKWh, 0, r.BaglamaSayisi + " bağlama");
             dt.AppendLine("CNC freze işlem planı:");
             dt.AppendLine(r.Rapor());
         }
@@ -380,7 +408,6 @@ namespace KolayMaliyet
             string mod = ay.Y(B, "Mod", "FASON").ToUpperInvariant();
             dt.AppendLine(string.Format("Lazer: {0} m/dk ({1}) -> kesim {2} dk + delme/geçiş {3} dk ; abkant {4} dk",
                 Sayi.Yaz(hiz, 2), m.LazerGrubu, Sayi.Yaz(kesDk, 2), Sayi.Yaz(delDk, 2), Sayi.Yaz(bukDk, 2)));
-            s.TezgahDk = kesDk + delDk + bukDk;
             if (mod == "FASON")
             {
                 double refT = ay.S(B, "FasonReferansKalinlik_mm", 2);
@@ -388,17 +415,19 @@ namespace KolayMaliyet
                 double kes = P / 1000.0 * ay.S(B, "FasonKesim_TL_m", 8) * carpan;
                 double del = delme * ay.S(B, "FasonDelme_TL_adet", 0.5);
                 double buk = p.BukumSayisi * ay.S(B, "FasonBukum_TL_adet", 6);
-                s.SarfTL = kes + del + buk;
+                // fason: sizin tezgahınızda süre/elektrik yok, sadece bedel
+                Adim(s, Islemler.LAZER, 0, 0, 0, kes + del, string.Format("fason lazer (firmada ~{0} dk)", Sayi.Yaz(kesDk + delDk, 1)));
+                if (p.BukumSayisi > 0) Adim(s, Islemler.ABKANT, 0, 0, 0, buk, string.Format("fason büküm ({0} büküm)", p.BukumSayisi));
                 dt.AppendLine(string.Format("FASON: kesim {0} TL (x{1} kalınlık) + delme {2} TL + büküm {3} TL = {4} TL",
-                    Sayi.Yaz(kes, 2), Sayi.Yaz(carpan, 2), Sayi.Yaz(del, 2), Sayi.Yaz(buk, 2), Sayi.Yaz(s.SarfTL, 2)));
+                    Sayi.Yaz(kes, 2), Sayi.Yaz(carpan, 2), Sayi.Yaz(del, 2), Sayi.Yaz(buk, 2), Sayi.Yaz(kes + del + buk, 2)));
             }
             else
             {
                 double lazerKWh = ay.S(B, "LazerToplamGuc_kW", 18) * kesDk / 60.0 + ay.S(B, "LazerBeklemeGucu_kW", 5) * delDk / 60.0;
                 double abkantKWh = ay.S(B, "AbkantGuc_kW", 7.5) * 0.4 * bukDk / 60.0 + ay.S(B, "AbkantBeklemeGucu_kW", 1.5) * bukDk / 60.0;
                 double gaz = ay.S(B, "GazTuketimi_m3_saat", 12) * (kesDk + delDk) / 60.0 * ay.S(B, "GazFiyati_TL_m3", 25);
-                s.EnerjiKWh = lazerKWh + abkantKWh;
-                s.SarfTL = gaz;
+                Adim(s, Islemler.LAZER, kesDk + delDk, 0, lazerKWh, gaz, delme + " delme, yardımcı gaz dahil");
+                if (p.BukumSayisi > 0) Adim(s, Islemler.ABKANT, bukDk, ay.S(B, "AbkantAyar_dk", 3), abkantKWh, 0, p.BukumSayisi + " büküm");
                 dt.AppendLine(string.Format("İÇERİDE: lazer {0} kWh + abkant {1} kWh, yardımcı gaz {2} TL",
                     Sayi.Yaz(lazerKWh, 3), Sayi.Yaz(abkantKWh, 3), Sayi.Yaz(gaz, 2)));
             }
@@ -447,8 +476,8 @@ namespace KolayMaliyet
             dt.AppendLine(string.Format("Malzeme: {0} kg -> {1} TL", Sayi.Yaz(s.StokKg, 2), Sayi.Yaz(s.MalzemeTL, 2)));
             bool ozel = !double.IsNaN(p.OzelKaynakBoyu);
             if (ozel) dikis = p.OzelKaynakBoyu;
-            s.EnerjiKWh += Enerji(m.Kc, testereHacim, ay.S("Testere", "Verim", 0.75), ay.S("Testere", "BeklemeGucu_kW", 0.4), testereDk);
-            s.TezgahDk += testereDk;
+            if (testereDk > 0)
+                Adim(s, Islemler.TESTERE, testereDk, 0, Enerji(m.Kc, testereHacim, ay.S("Testere", "Verim", 0.75), ay.S("Testere", "BeklemeGucu_kW", 0.4), testereDk), 0, "profil kesimi");
             dt.AppendLine(string.Format("Profil kesimi (testere): {0} dk", Sayi.Yaz(testereDk, 2)));
             KaynakDikisi(dikis, s, dt, ozel);
         }
@@ -468,9 +497,7 @@ namespace KolayMaliyet
             double gazL = ay.S(B, y + "_GazDebisi_L_dk", 10) * arkSaat * 60;
             double telTL = telKg * ay.S(B, y + "_TelFiyati_TL_kg", 500);
             double gazTL = gazL * ay.S(B, "GazFiyati_TL_L", 0.25);
-            s.EnerjiKWh += kWh;
-            s.SarfTL += telTL + gazTL;
-            s.TezgahDk += arkSaat * 60;
+            Adim(s, Islemler.KAYNAK, arkSaat * 60, 0, kWh, telTL + gazTL, y + ", dikiş " + Sayi.Yaz(dikisMm, 0) + " mm, tel+gaz");
             dt.AppendLine(string.Format("Kaynak ({0}, a={1}): dikiş {2} mm{3} -> ark süresi {4} dk, tel {5} g ({6} TL), gaz {7} L ({8} TL), {9} kWh",
                 y, Sayi.Yaz(a, 1), Sayi.Yaz(dikisMm, 0), olculmus ? " (özellikten)" : " (tahmini)", Sayi.Yaz(arkSaat * 60, 1),
                 Sayi.Yaz(telKg * 1000, 0), Sayi.Yaz(telTL, 2), Sayi.Yaz(gazL, 0), Sayi.Yaz(gazTL, 2), Sayi.Yaz(kWh, 3)));
@@ -482,7 +509,7 @@ namespace KolayMaliyet
             s.Stok = "hazır parça";
             if (!double.IsNaN(p.OzelFiyat) && p.OzelFiyat > 0)
             {
-                s.SarfTL = ay.TL(p.OzelFiyat, string.IsNullOrEmpty(p.OzelParaBirimi) ? "TL" : p.OzelParaBirimi);
+                s.SatinAlmaTL = ay.TL(p.OzelFiyat, string.IsNullOrEmpty(p.OzelParaBirimi) ? "TL" : p.OzelParaBirimi);
                 dt.AppendLine(string.Format("Fiyat parçanın FIYAT özelliğinden: {0} {1}", Sayi.Yaz(p.OzelFiyat, 2), p.OzelParaBirimi));
             }
             else
@@ -490,7 +517,7 @@ namespace KolayMaliyet
                 SatinAlmaKalemi k = SatinAlmaBul(p);
                 if (k != null)
                 {
-                    s.SarfTL = ay.TL(k.Fiyat, k.ParaBirimi);
+                    s.SatinAlmaTL = ay.TL(k.Fiyat, k.ParaBirimi);
                     dt.AppendLine(string.Format("Fiyat listesinden ({0}): {1} {2}", k.Anahtar, Sayi.Yaz(k.Fiyat, 2), k.ParaBirimi));
                     if (!string.IsNullOrEmpty(k.Aciklama) && k.Aciklama.StartsWith("internet", StringComparison.OrdinalIgnoreCase))
                     {
@@ -504,7 +531,8 @@ namespace KolayMaliyet
                     dt.AppendLine("! Fiyat yok — tabloda 'Satın alma TL' hücresine yazıp 'Fiyatları Kaydet' deyin.");
                 }
             }
-            if (double.IsNaN(s.SarfTL)) { s.SarfTL = 0; s.FiyatEksik = true; dt.AppendLine("! Döviz kuru yok"); }
+            if (double.IsNaN(s.SatinAlmaTL)) { s.SatinAlmaTL = 0; s.FiyatEksik = true; dt.AppendLine("! Döviz kuru yok"); }
+            s.SarfTL = s.SatinAlmaTL;
         }
 
         // ------------------------------------------------------------------ satın alma tespit kuralları

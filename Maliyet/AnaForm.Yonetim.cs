@@ -34,7 +34,7 @@ namespace KolayMaliyet
                 Geometri.GeometriTamamla(k.P, ay);
                 Cursor = eski;
             }
-            return hes.Hesapla(k.P, tip);
+            return hes.Hesapla(k.P, tip, k.ElleRota);
         }
 
         // ================================================================== araç çubuğu: arama, sütunlar, kurallar

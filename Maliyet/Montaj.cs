@@ -12,6 +12,7 @@ namespace KolayMaliyet
         public string ElleTip;           // kullanıcı tabloda tip değiştirdiyse
         public double ElleIscilik;       // TL / adet
         public int No;                   // analizdeki kalem numarası (sıralamada eşitlik bozucu)
+        public List<RotaTalimat> ElleRota;   // elle düzenlenmiş operasyon rotası (null = otomatik)
         public double Toplam { get { return S == null ? 0 : S.BirimTL * P.Adet; } }
     }
 

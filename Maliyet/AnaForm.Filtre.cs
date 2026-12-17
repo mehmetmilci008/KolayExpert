@@ -101,8 +101,7 @@ namespace KolayMaliyet
             foreach (DataGridViewRow row in satirlar)
             {
                 Kalem k = (Kalem)row.Tag;
-                k.ElleTip = tip;
-                k.S = HesaplaKalem(k, tip);
+                TipDegistir(k, tip);
                 SatirYaz(row);
             }
             Cursor = Cursors.Default;
@@ -406,7 +405,7 @@ namespace KolayMaliyet
                 {
                     Kalem k = row.Tag as Kalem;
                     if (k == null || k.S.Tip != Tipler.SATINALMA) continue;
-                    k.S = hes.Hesapla(k.P, k.ElleTip);
+                    k.S = hes.Hesapla(k.P, k.ElleTip, k.ElleRota);
                     SatirYaz(row);
                 }
                 OzetGuncelle();
