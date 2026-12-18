@@ -108,6 +108,14 @@ namespace KolayExpert.Core
          Description("Açınımda büküm yönü/açısı notlarını (YUKARI 90° R1 gibi) DXF'e yaz")]
         public bool DxfBendNotes { get; set; }
 
+        [Category("2 - Sac Açınım DXF"), DisplayName("Büküm çizgileri ve notları yeşil"),
+         Description("Açınımdaki büküm çizgilerini ve büküm notlarını DXF'te yeşil (renk 3) yazar; kesim konturu beyaz kalır")]
+        public bool DxfBendGreen { get; set; }
+
+        [Category("2 - Sac Açınım DXF"), DisplayName("Ek görünüşleri temizle"),
+         Description("Üstten/sağdan/izometrik görünüşlerde teğet kenarları gizler, gizli çizgileri ve parçadan gelen eskiz/büküm çizgilerini siler (yalnız parça kenarları kalır)")]
+        public bool DxfCleanViews { get; set; }
+
         [Category("2 - Sac Açınım DXF"), DisplayName("Konfigürasyon"),
          Description("MontajdaKullanilan: montajdaki konfigürasyon (tek parçada aktif). AktifKonfigurasyon: parçanın aktif konfigürasyonu. TumKonfigurasyonlar: her konfigürasyon için ayrı açınım. HerSeferindeSor: tek parça açınımında listeden seçersiniz.")]
         public FlatConfigMode FlatConfigs { get; set; }
@@ -236,6 +244,8 @@ namespace KolayExpert.Core
             DxfAddTop = true;
             DxfViewGapMm = 100;
             DxfBendNotes = false;
+            DxfBendGreen = true;
+            DxfCleanViews = true;
             DxfBendLines = true;
             DxfHiddenEdges = false;
             DxfSketches = false;

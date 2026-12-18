@@ -86,6 +86,7 @@ Parça, montaj ve çizim dokümanlarında aynı sekme görünür; komutlar ayrı
 - Açınım ölçüleri, kesim boyları ve büküm sayısı **kesim listesi özelliklerinden** okunur (İngilizce ve Türkçe SolidWorks adları tanınır). Bulunamazsa açınım geçici açılıp gövde kutusundan **yaklaşık** hesaplanır (raporda "yaklaşık" notu düşülür).
 - Açınım DXF/DWG varsayılan olarak **geçici bir çizim üzerinden** alınır: açınım görünüşü büküm çizgileri açık şekilde 1:1 yerleştirilir, yanına **üstten, sağdan ve izometrik** görünüşler eklenir, dosya kaydedilir ve geçici çizim kaydedilmeden kapatılır. Görünüşler, format (DXF/DWG), boşluk ve büküm notları Ayarlar'dan açılıp kapatılabilir.
 - Bu yöntem herhangi bir nedenle başarısız olursa doğrudan parçadan aktarıma düşülür (parça penceresi açılır ve hemen kapatılır).
+- Açınım DXF'inde büküm çizgileri ve büküm notları **yeşil** (renk 3) yazılır, kesim konturu beyaz kalır. Üstten/sağdan/izometrik görünüşlerde teğet kenarlar gizlenir; gizli çizgiler ve parçadan gelen eskiz/büküm çizgileri silinir (Ayarlar → *Büküm çizgileri ve notları yeşil*, *Ek görünüşleri temizle*). Renk/temizlik DXF çıktısında uygulanır; DWG çıktısında yalnız teğet kenar ayarı geçerlidir.
 - Geçici çizim için SolidWorks'ün varsayılan çizim şablonu kullanılır (Seçenekler → Varsayılan Şablonlar); antet/sayfa formatı çıktıya eklenmez.
 - Çok gövdeli (multibody) sac parçalarda DXF ilk açınımı alır; her gövde için ayrı DXF gerekiyorsa söyleyin, ekleyelim.
 - Sac raporundaki alan = açınım boy × en (fire dahil değil).

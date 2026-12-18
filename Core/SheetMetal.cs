@@ -291,6 +291,11 @@ namespace KolayExpert.Core
                 ok = ExportDirect(m, config, outPath);
                 D("Kullanılan yöntem : DOĞRUDAN (ExportToDWG2) → " + (ok ? "başarılı" : "BAŞARISIZ"));
             }
+            if (ok && (s.DxfBendGreen || s.DxfCleanViews) && outPath.EndsWith(".dxf", StringComparison.OrdinalIgnoreCase))
+            {
+                try { D("DXF düzenleme     : " + DxfTemizle.Uygula(outPath, s.DxfBendGreen, s.DxfCleanViews, s.DxfViewGapMm, double.NaN).Ozet()); }
+                catch (Exception ex) { D("DXF düzenleme HATA: " + ex.Message); }
+            }
             if (ok) DescribeDxf(outPath);
             return ok;
         }
@@ -397,6 +402,8 @@ namespace KolayExpert.Core
 
                 // Tüm görünüşler kesin 1:1 (sayfa ölçeğine bağlı kalmasın)
                 foreach (View v in extra) ForceFullScale(v);
+                // Ek görünüşler sade: gizli çizgiler kaldırılmış, teğet kenarlar (büküm başlangıç/bitiş çizgileri) gizli
+                if (s.DxfCleanViews) foreach (View v in extra) SadeGorunus(v);
                 d.EditRebuild3();
                 try { D("Ölçekler          : açınım " + Sw.Num(flat.ScaleDecimal, 3) + string.Concat(extra.Select(v => ", " + Sw.Num(v.ScaleDecimal, 3)))); } catch { }
 
@@ -459,6 +466,27 @@ namespace KolayExpert.Core
                 list.Add(v);
                 return;
             }
+        }
+
+        /// <summary>Görünüşü "gizli çizgiler kaldırılmış" moda alır ve teğet kenarları gizler (sürüm farkı için geç bağlama).</summary>
+        private static void SadeGorunus(View v)
+        {
+            if (v == null) return;
+            Type t = typeof(swUserPreferenceToggle_e).Assembly.GetType("SolidWorks.Interop.swconst.swDisplayMode_e");
+            int hlr = EnumDegeri(t, "swHIDDEN", 2);
+            try { v.GetType().InvokeMember("SetDisplayMode3", System.Reflection.BindingFlags.InvokeMethod, null, v, new object[] { false, hlr, false, true }); }
+            catch (Exception ex) { D("Görünüş modu ayarlanamadı: " + ex.Message); }
+            Type te = typeof(swUserPreferenceToggle_e).Assembly.GetType("SolidWorks.Interop.swconst.swDisplayTangentEdges_e");
+            int gizli = EnumDegeri(te, "swTangentEdgesHidden", -1);
+            if (gizli < 0) { D("Teğet kenar ayarı bu sürümde bulunamadı"); return; }
+            try { v.GetType().InvokeMember("SetDisplayTangentEdges2", System.Reflection.BindingFlags.InvokeMethod, null, v, new object[] { gizli }); }
+            catch (Exception ex) { D("Teğet kenarlar gizlenemedi: " + ex.Message); }
+        }
+
+        private static int EnumDegeri(Type t, string ad, int varsayilan)
+        {
+            try { if (t != null) return (int)Enum.Parse(t, ad); } catch { }
+            return varsayilan;
         }
 
         /// <summary>Görünüşü sayfa ölçeğinden ayırıp kesin 1:1 yapar.</summary>
