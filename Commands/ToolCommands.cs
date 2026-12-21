@@ -99,8 +99,9 @@ namespace KolayExpert.Commands
                     "SolidWorks için toplu makro ve verimlilik eklentisi.\r\n\r\n" +
                     "• Sac Metal: Açınım DXF, Toplu DXF, Sac Raporu, Kalınlık Özeti, Sac Özellik Yaz, DXF Adı\r\n" +
                     "• Dışa Aktar: PDF, DWG, STEP, Toplu Çizim, Toplu STEP, Montajı Topla\r\n" +
-                    "• Özellikler: Özellik Editörü, Toplu Özellik, Standart Özellikler\r\n" +
-                    "• Montaj: Malzeme Listesi (resimli), Renklendir, Renkleri Sil, Tümünü Göster, Kütle Raporu, Çizimi Aç, Renk Kataloğu\r\n" +
+                    "• Özellikler: Özellik Editörü, Toplu Özellik, Standart Özellikler, Stok Ölçüsü, Eksik Özellik\r\n" +
+                    "• Montaj: Malzeme Listesi (resimli), Renklendir, Renkleri Sil, Tümünü Göster, Kütle Raporu, Çizimi Aç, Renk Kataloğu, Maliyet, Nerede Kullanılıyor\r\n" +
+                    "• Kesim: Profil Kesim (stok boylarına en az fire), Sac Yerleşim (levha yerleşimi)\r\n" +
                     "• Teknik Resim: QR Ekle, Toplu QR\r\n" +
                     "• Araçlar: Toplu Kaydet, Klasörü Aç, Ayarlar\r\n\r\n" +
                     "SolidWorks sürümü: " + Sw.App.RevisionNumber() + "\r\n" +

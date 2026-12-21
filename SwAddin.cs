@@ -32,10 +32,12 @@ namespace KolayExpert
         /// <summary>
         /// SolidWorks komut grubu ikonlarını grup numarasına göre önbelleğe alır. İkonlar değiştiğinde
         /// bu sayı artırılır; böylece SolidWorks grupları yeni sayar ve ikonları yeniden yükler.
-        /// v1.0–1.5.4: 0  →  v1.5.5 (resimli ikonlar): 100  →  v1.6 (sade ikonlar): 200  →  v1.7 (Maliyet ikonu): 300
+        /// v1.0–1.5.4: 0  →  v1.5.5 (resimli ikonlar): 100  →  v1.6 (sade ikonlar): 200  →  v1.7 (Maliyet ikonu): 300  →  400
+        /// →  v2.5 (Stok Ölçüsü, Eksik Özellik, Nerede Kullanılıyor ikonları + Kesim grubu): 500
         /// </summary>
-        private const int GroupIdBase = 400;
-        private static readonly int[] OldGroupIds = { 1, 2, 3, 4, 5, 6, 101, 102, 103, 104, 105, 106, 201, 202, 203, 204, 205, 206, 301, 302, 303, 304, 305, 306 };
+        private const int GroupIdBase = 500;
+        private static readonly int[] OldGroupIds = { 1, 2, 3, 4, 5, 6, 101, 102, 103, 104, 105, 106, 201, 202, 203, 204, 205, 206, 301, 302, 303, 304, 305, 306,
+                                                      401, 402, 403, 404, 405, 406 };
 
         // ------------------------------------------------------------------
         //  Komut tanımları
@@ -96,6 +98,8 @@ namespace KolayExpert
                     new CmdDef("Özellikler", "Özel özellikleri tablo halinde ekler, düzenler, siler.", "Cmd_OzellikEditor", "Kullanım: Doküman açıkken çalıştırın; montajda bileşen seçiliyse onu düzenler."),
                     new CmdDef("Toplu Özellik", "Montajdaki tüm parçalara aynı özelliği tek seferde yazar.", "Cmd_TopluOzellik", "Kullanım: Montaj açıkken çalıştırın. {DOSYA}, {KONF} etiketleri kullanılabilir."),
                     new CmdDef("Standart", "Tanım, Parça No, Malzeme, Ağırlık gibi standart özellikleri eksik olanlara ekler.", "Cmd_StdOzellik", "Kullanım: Liste Ayarlar → Özellikler'den değiştirilebilir. Mevcut değerlere dokunmaz."),
+                    new CmdDef("Stok Ölçüsü", "Parçaların sınır kutusunu (boy × en × yükseklik) hesaplar, pay ekleyip yuvarlar ve özel özelliklere yazar.", "Cmd_StokOlcusu", "Kullanım: Parça veya montaj açıkken çalıştırın. Özellik adları ve pay açılan pencerede."),
+                    new CmdDef("Eksik Özellik", "Zorunlu özel özellikleri boş olan parçaları listeler (Excel'e aktarılabilir).", "Cmd_EksikOzellik", "Kullanım: Montaj açıkken çalıştırın; satıra çift tıklayınca parça açılır."),
                 }
             },
             new GroupDef
@@ -111,6 +115,16 @@ namespace KolayExpert
                     new CmdDef("Resmi Aç", "Parçanın aynı adlı teknik resmini açar.", "Cmd_CizimAc", "Kullanım: Parça açıkken ya da montajda bileşen seçip çalıştırın."),
                     new CmdDef("Renkler", "RAL kataloğu: renk seçip parçalara tıklayarak boyayın.", "Cmd_RenkKatalog", "Kullanım: Renk seçin, 'Boyama modu'nu açın, parçalara tıklayın."),
                     new CmdDef("Maliyet", "Montaj maliyeti: malzeme, torna/freze süresi (takım yolu simülasyonu), elektrik, sac, kaynak, satın alma. İşçilik elle girilir.", "Cmd_Maliyet", "Kullanım: Montaj açıkken çalıştırıp 'Montajı Analiz Et'e basın. Ayarlar: bin\\Release\\MaliyetAyarlar."),
+                    new CmdDef("Nerede", "Nerede kullanılıyor: parçayı (veya montajda seçili bileşeni) kullanan montaj ve teknik resimleri klasörde, üst seviyeleriyle bulur.", "Cmd_NeredeKullaniliyor", "Kullanım: Parçayı açın, aranacak klasörü seçin. Dosyalar açılmadan taranır."),
+                }
+            },
+            new GroupDef
+            {
+                Id = 7, Title = "Kesim", IconKey = "cut",
+                Cmds = new[]
+                {
+                    new CmdDef("Profil Kesim", "Kaynaklı yapı profillerini stok boylarına en az fireyle böler; görsel kesim planı ve Excel çıktısı.", "Cmd_ProfilKesim", "Kullanım: Montaj açıkken çalıştırın ya da listeyi elle girin. Testere payı, uç kesimleri ve artık sınırı pencerede."),
+                    new CmdDef("Sac Yerleşim", "Sac açınımlarını malzeme ve kalınlığa göre levhalara yerleştirir (dikdörtgen yerleşim); Excel ve PNG çıktısı.", "Cmd_SacYerlesim", "Kullanım: Montaj açıkken çalıştırın ya da ölçüleri elle girin."),
                 }
             },
             new GroupDef
@@ -342,6 +356,12 @@ namespace KolayExpert
         public void Cmd_OzellikEditor() { Run(PropertyCommands.PropertyEditor); }
         public void Cmd_TopluOzellik()  { Run(PropertyCommands.BatchProperty); }
         public void Cmd_StdOzellik()    { Run(PropertyCommands.StandardProperties); }
+        public void Cmd_StokOlcusu()    { Run(AnalizCommands.StockSize); }
+        public void Cmd_EksikOzellik()  { Run(AnalizCommands.MissingProps); }
+
+        // Kesim
+        public void Cmd_ProfilKesim()   { Run(KesimCommands.ProfileCut); }
+        public void Cmd_SacYerlesim()   { Run(KesimCommands.SheetNest); }
 
         // Montaj
         public void Cmd_Bom()     { Run(AssemblyCommands.BillOfMaterials); }
@@ -351,6 +371,7 @@ namespace KolayExpert
         public void Cmd_Kutle()   { Run(AssemblyCommands.MassReport); }
         public void Cmd_CizimAc() { Run(AssemblyCommands.OpenDrawing); }
         public void Cmd_RenkKatalog() { Run(AssemblyCommands.ColorCatalog); }
+        public void Cmd_NeredeKullaniliyor() { Run(AnalizCommands.WhereUsed); }
         public void Cmd_Maliyet() { Run(delegate { new KolayMaliyet.AnaForm(_swApp).Show(Ui.Owner); }); }
 
         // Teknik resim

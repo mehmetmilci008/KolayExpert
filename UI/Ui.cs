@@ -11,7 +11,7 @@ using KolayExpert.Core;
 namespace KolayExpert
 {
     /// <summary>Basit arayüz yardımcıları (mesaj kutuları, klasör seçimi, CSV yazma).</summary>
-    public static class Ui
+    public static partial class Ui
     {
         private class Win32Window : IWin32Window
         {

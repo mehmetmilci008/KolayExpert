@@ -15,3 +15,4 @@ SolidWorks için C# (.NET Framework 4.8) eklentisi. Kullanıcı ile iletişim T�
 - İkonlar değiştiğinde `SwAddin.GroupIdBase` artırılmalı ve eski taban `OldGroupIds`'e eklenmeli (SolidWorks ikonları grup numarasına göre önbelleğe alır).
 - Ribbon komutları `SwAddin.cs` → `Groups` tablosu; ikonlar `tools/make_icons.py` ile üretilir (grup şeridindeki ikon sırası komut sırasıyla aynı olmalı).
 - Ayarlar `Core/Settings.cs` (XmlSerializer; listeleri yapıcıda başlatma, null bırak).
+- Kesim/yerleşim algoritmaları (`Core/CutOptimizer.cs`, `Core/RectNester.cs`) değişince `tools/kesim-test/test.bat` ile testleri çalıştır.

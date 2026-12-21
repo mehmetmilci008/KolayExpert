@@ -6,16 +6,21 @@ grubun vurgu rengi anahtar öğede; eylem ikonlarında sağ altta yuvarlak rozet
 512x512 tuvalde çizilir, 20/32/40/64/96/128 px'e küçültülür (LANCZOS = kenar yumuşatma).
 Grup şeritlerindeki ikon sırası SwAddin.cs içindeki komut sırasıyla aynı olmalıdır.
 
-Kullanım:  python3 tools/make_icons.py Icons
+Kullanım:  python3 tools/make_icons.py Icons            (tüm gruplar)
+           python3 tools/make_icons.py Icons prp cut    (yalnız verilen gruplar)
 """
 import os, sys, math
 from PIL import Image, ImageDraw, ImageFont
 
 OUT = sys.argv[1] if len(sys.argv) > 1 else "Icons"
+ONLY = set(sys.argv[2:])
 os.makedirs(OUT, exist_ok=True)
 FONT_B = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
 for f in ("/usr/share/fonts/opentype/inter/Inter-Black.otf", "/usr/share/fonts/opentype/inter/Inter-ExtraBold.otf"):
     if os.path.exists(f): FONT_B = f; break
+if not os.path.exists(FONT_B):   # Windows
+    for f in (r"C:\Windows\Fonts\segoeuib.ttf", r"C:\Windows\Fonts\arialbd.ttf"):
+        if os.path.exists(f): FONT_B = f; break
 SIZES = [20, 32, 40, 64, 96, 128]
 S = 512
 W = 26                         # kontur kalınlığı (32 px'de ~1.6 px)
@@ -31,6 +36,7 @@ ACC = {
     "asm": (124, 77, 205),
     "drw": (0, 148, 160),
     "tol": (84, 98, 120),
+    "cut": (200, 72, 56),
 }
 RED = (214, 48, 49); BLUE = (28, 118, 214); GOLD = ((255, 214, 92), (226, 158, 20)); AMBER = ((255, 205, 90), (236, 160, 40))
 
@@ -209,6 +215,19 @@ def i_std_ozellik(a):
     c.badge("check", a)
     return c.im
 
+def i_stok_olcusu(a):
+    c = Cv(); c.cube(236, 296, 166, a)
+    c.line([(70, 64), (402, 64)], w=22, c=a)
+    c.line([(70, 34), (70, 94)], w=16, c=a); c.line([(402, 34), (402, 94)], w=16, c=a)
+    c.badge("pen", a)
+    return c.im
+def i_eksik_ozellik(a):
+    c = Cv(); c.doc()
+    for y in (150, 240, 330):
+        c.circle(160, y - 2, 18, fill=a, w=0); c.line([(204, y), (334, y)], w=22, c=(150, 162, 180))
+    c.badge("x", RED)
+    return c.im
+
 # ================================================================== MONTAJ
 def i_bom(a):
     c = Cv()
@@ -271,6 +290,37 @@ def i_maliyet(a):
     c.text("₺", 340, 200, 168, c=dark(GOLD[1], 0.45))
     return c.im
 
+def i_nerede(a):
+    c = Cv()
+    c.rect(36, 40, 196, 150, fill=(light(a, 0.1), dark(a, 0.15)), r=18)
+    c.line([(116, 150), (116, 404)], w=22); c.line([(116, 274), (214, 274)], w=22); c.line([(116, 404), (214, 404)], w=22)
+    c.rect(214, 234, 330, 314, fill=PAPER, r=12); c.rect(214, 364, 330, 444, fill=PAPER, r=12)
+    c.circle(364, 150, 92, fill=(light(BLUE, 0.78), light(BLUE, 0.55)), w=W)
+    c.line([(430, 216), (486, 278)], w=44, c=OUTL)
+    return c.im
+
+# ================================================================== KESİM
+def i_profil_kesim(a):
+    c = Cv()
+    seg = (light(a, 0.1), dark(a, 0.12))
+    c.rect(28, 160, 484, 352, fill=METAL, r=10, w=0)
+    c.rect(28, 160, 196, 352, fill=seg, r=10, w=0)
+    c.rect(218, 160, 338, 352, fill=seg, r=0, w=0)
+    c.rect(360, 160, 430, 352, fill=seg, r=0, w=0)
+    c.rect(28, 160, 484, 352, fill=None, r=10)
+    c.dash((207, 60), (207, 452), RED, w=24, seg=30)
+    c.dash((349, 60), (349, 452), RED, w=24, seg=30)
+    return c.im
+def i_sac_yerlesim(a):
+    c = Cv()
+    part = (light(a, 0.1), dark(a, 0.12)); part2 = (light(BLUE, 0.1), dark(BLUE, 0.15))
+    c.rect(32, 72, 480, 440, fill=METAL, r=14)
+    c.rect(72, 112, 268, 250, fill=part, r=8, w=14)
+    c.rect(72, 282, 196, 400, fill=part, r=8, w=14)
+    c.rect(222, 282, 268, 400, fill=part, r=6, w=14)
+    c.rect(300, 112, 440, 400, fill=part2, r=8, w=14)
+    return c.im
+
 # ================================================================== TEKNİK RESİM
 def _qr(c, x0, y0, s, col=(30, 36, 50)):
     u = s / 21.0
@@ -320,8 +370,9 @@ def i_main(a):
 GROUPS = {
     "sac": [i_acinim, i_toplu_acinim, i_sac_rapor, i_kalinlik, i_sac_ozellik, i_dosya_adi],
     "exp": [i_pdf, i_dwg, i_step, i_toplu_cizim, i_toplu_step, i_topla],
-    "prp": [i_ozellik, i_toplu_ozellik, i_std_ozellik],
-    "asm": [i_bom, i_renklendir, i_renk_sil, i_goster, i_kutle, i_resim_ac, i_renk_katalog, i_maliyet],
+    "prp": [i_ozellik, i_toplu_ozellik, i_std_ozellik, i_stok_olcusu, i_eksik_ozellik],
+    "asm": [i_bom, i_renklendir, i_renk_sil, i_goster, i_kutle, i_resim_ac, i_renk_katalog, i_maliyet, i_nerede],
+    "cut": [i_profil_kesim, i_sac_yerlesim],
     "drw": [i_qr, i_toplu_qr],
     "tol": [i_kaydet, i_klasor, i_ayarlar, i_hakkinda],
 }
@@ -335,11 +386,12 @@ def scaled(im, s):
 if __name__ == "__main__":
     cache = {}
     for key, funcs in GROUPS.items():
+        if ONLY and key not in ONLY: continue
         big = [cache.setdefault(f.__name__, f(ACC[key])) for f in funcs]
         for s in SIZES:
             strip = Image.new("RGBA", (s * len(big), s), (0, 0, 0, 0))
             for i, im in enumerate(big): strip.paste(scaled(im, s), (i * s, 0))
             strip.save(os.path.join(OUT, "%s_%d.png" % (key, s)))
     m = i_main(None)
-    for s in SIZES: scaled(m, s).save(os.path.join(OUT, "main_%d.png" % s))
+    for s in ([] if ONLY else SIZES): scaled(m, s).save(os.path.join(OUT, "main_%d.png" % s))
     print("ok")

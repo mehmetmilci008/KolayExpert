@@ -228,8 +228,56 @@ namespace KolayExpert.Core
         [Category("5 - STEP"), DisplayName("STEP protokolü"), Description("203 veya 214")]
         public int StepAP { get; set; }
 
+        // ---------------- Kesim / stok ölçüsü (v2.5) ----------------
+        [Category("8 - Kesim ve Stok Ölçüsü"), DisplayName("Profil stok boyları (mm)"), Description("Profil Kesim'de kullanılan stok boyları, ; ile ayrılır (örn. 6000;12000)")]
+        public string CutStockLengths { get; set; }
+        [Category("8 - Kesim ve Stok Ölçüsü"), DisplayName("Testere payı (mm)"), Description("Her kesimde kaybolan malzeme")]
+        public double CutKerf { get; set; }
+        [Category("8 - Kesim ve Stok Ölçüsü"), DisplayName("Baş kesim (mm)"), Description("Çubuğun başından atılan uç")]
+        public double CutTrimStart { get; set; }
+        [Category("8 - Kesim ve Stok Ölçüsü"), DisplayName("Son kesim (mm)"), Description("Çubuğun sonundan atılan uç")]
+        public double CutTrimEnd { get; set; }
+        [Category("8 - Kesim ve Stok Ölçüsü"), DisplayName("Kullanılabilir artık (mm)"), Description("Bundan uzun artıklar fire sayılmaz, depoya döner")]
+        public double CutMinRemnant { get; set; }
+        [Category("8 - Kesim ve Stok Ölçüsü"), DisplayName("Sac levha boyu (mm)")] public double NestSheetLength { get; set; }
+        [Category("8 - Kesim ve Stok Ölçüsü"), DisplayName("Sac levha eni (mm)")] public double NestSheetWidth { get; set; }
+        [Category("8 - Kesim ve Stok Ölçüsü"), DisplayName("Parça arası boşluk (mm)")] public double NestGap { get; set; }
+        [Category("8 - Kesim ve Stok Ölçüsü"), DisplayName("Levha kenar payı (mm)")] public double NestMargin { get; set; }
+        [Category("8 - Kesim ve Stok Ölçüsü"), DisplayName("Parça döndürme")] public bool NestAllowRotation { get; set; }
+        [Category("8 - Kesim ve Stok Ölçüsü"), DisplayName("Stok ölçüsü ek pay (mm)"), Description("Stok Ölçüsü komutunda her ölçüye eklenir")]
+        public double BoxAllowance { get; set; }
+        [Category("8 - Kesim ve Stok Ölçüsü"), DisplayName("Stok ölçüsü yuvarlama (mm)"), Description("Ölçüler bu değerin katına yukarı yuvarlanır (0 = yuvarlama yok)")]
+        public double BoxRoundTo { get; set; }
+        [Category("8 - Kesim ve Stok Ölçüsü"), DisplayName("Stok boy özelliği")] public string BoxPropLength { get; set; }
+        [Category("8 - Kesim ve Stok Ölçüsü"), DisplayName("Stok en özelliği")] public string BoxPropWidth { get; set; }
+        [Category("8 - Kesim ve Stok Ölçüsü"), DisplayName("Stok yükseklik özelliği")] public string BoxPropHeight { get; set; }
+        [Category("8 - Kesim ve Stok Ölçüsü"), DisplayName("Stok ölçü metni özelliği"), Description("\"Boy x En x Yükseklik\" metninin yazılacağı özellik (boş = yazma)")]
+        public string BoxPropSize { get; set; }
+        [Category("4 - Özellikler"), DisplayName("Zorunlu özellikler"), Description("Eksik Özellik komutunun denetlediği özellikler, ; ile ayrılır")]
+        public string RequiredPropertyNames { get; set; }
+        [Browsable(false)] public string WhereUsedFolder { get; set; }
+
         public Settings()
         {
+            CutStockLengths = "6000;12000";
+            CutKerf = 3;
+            CutTrimStart = 10;
+            CutTrimEnd = 0;
+            CutMinRemnant = 500;
+            NestSheetLength = 3000;
+            NestSheetWidth = 1500;
+            NestGap = 10;
+            NestMargin = 10;
+            NestAllowRotation = true;
+            BoxAllowance = 0;
+            BoxRoundTo = 1;
+            BoxPropLength = "Stok Boy";
+            BoxPropWidth = "Stok En";
+            BoxPropHeight = "Stok Yükseklik";
+            BoxPropSize = "Stok Ölçüsü";
+            RequiredPropertyNames = "Tanım;Parça No;Malzeme";
+            WhereUsedFolder = "";
+
             RibbonTextMode = RibbonLabelMode.Altinda;
             Output = OutputMode.SubFolder;
             FixedFolder = "";

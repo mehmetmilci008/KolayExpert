@@ -5,7 +5,7 @@ Parça, montaj ve çizim dokümanlarında aynı sekme görünür; komutlar ayrı
 
 ![KolayExpert ribbon](docs/ribbon.png)
 
-## Komutlar (29 adet)
+## Komutlar (34 adet)
 
 ### Sac Metal
 | Komut | Ne yapar |
@@ -33,6 +33,8 @@ Parça, montaj ve çizim dokümanlarında aynı sekme görünür; komutlar ayrı
 | **Özellik Editörü** | Dosya geneli veya konfigürasyona özel özellikleri tablo halinde ekle/düzenle/sil. "Standart Satırları Ekle" butonu. |
 | **Toplu Özellik** | Montajdaki tüm parçalara aynı özelliği yazar. `{DOSYA}`, `{DOSYAUZANTI}`, `{KONF}` etiketleri; sadece boş olanlara yazma seçeneği. |
 | **Standart Özellikler** | Tanım, Parça No, Malzeme (`SW-Material@`), Ağırlık (`SW-Mass@`), Çizen, Revizyon... eksik olanları ekler (mevcutlara dokunmaz). |
+| **Stok Ölçüsü** *(v2.5)* | Her parçanın sınır kutusunu (parça eksenlerine göre) hesaplar, büyükten küçüğe sıralar, ek pay ekleyip yukarı yuvarlar ve *Stok Boy / Stok En / Stok Yükseklik / Stok Ölçüsü* özelliklerine yazar (adlar değiştirilebilir). Birden çok konfigürasyonu olan parçada konfigürasyona özel yazar. Sonuç tablosu Excel'e aktarılabilir. |
+| **Eksik Özellik** *(v2.5)* | Zorunlu özellikleri (varsayılan Tanım; Parça No; Malzeme) boş olan parçaları listeler; Excel'e aktarma, çift tıklayınca parçayı açma. |
 
 ### Montaj
 | Komut | Ne yapar |
@@ -44,6 +46,13 @@ Parça, montaj ve çizim dokümanlarında aynı sekme görünür; komutlar ayrı
 | **Kütle Raporu** | Kütle, hacim, yüzey alanı, yoğunluk, ağırlık merkezi (+ sac ise kalınlık ve açınım). |
 | **Çizimi Aç** | Aktif / seçili parçanın aynı adlı çizimini açar. |
 | **Maliyet** | Profesyonel arayüzlü montaj maliyet hesabı (başlık şeridi, ikonlu araç çubuğu, özet kartları, renkli imalat tipi etiketleri) (işçilik hariç, elle eklenir). Parçaları TORNA / FREZE / SAC / KAYNAK / SATINALMA / DÖKÜM olarak sınıflar; stok ölçüsünü çıkarır, torna takım yolunu simüle eder (kaba/ince paso, delme, kesme), freze, lazer/abkant, kaynak teli/gazı hesaplar. Elektrik = kc × talaş hacmi / verim + bekleme gücü × süre; birim fiyat internetten (veya faturadan), döviz TCMB'den. Tablo, CSV ve HTML rapor; tabloda bir satıra sağ tıklayınca parça SolidWorks'te (montajdaki konfigürasyonuyla) açılır veya dosya konumu gösterilir. Sütun başlığına tıklayınca Excel benzeri sıralama ve değer filtresi; görünen veya seçili satırlara toplu imalat tipi atama. Fiyatı olmayan satın alma kalemleri için onay sorup internetten tahmini adet fiyatı çeker (paket fiyatı adete bölünür, KDV düşülür, düzenlenebilir). Her satırda sıra numarası (sıralama/filtreden sonra 1..n) ve parça resmi (SolidWorks önizlemesi, yoksa Windows küçük resmi; diskte önbelleklenir, üzerine gelince büyük önizleme, detayda büyük resim, HTML raporda da resimli). Büyük montajlar için: tüm özel özellikler (Property Tab Builder alanları) sütun olarak gelir, 'Sütunlar' ile seçilir; 'Kurallar' ile satın alınanlar özellik değerinden (ör. Tedarik = Satın Alma) veya stok kodundan (S+3 harf+4 rakam) otomatik tespit edilir ve geometrileri okunmaz; hızlı arama (Ctrl+F), analizi Esc ile durdurma, kartlara tıklayınca filtre, Üst montaj sütunu. Dairesel mil/boru kesim boyu: Ø100 ve altı +3 mm, üstü +6 mm (`[KesimBoyu]`). **Çok operasyonlu parçalar (v2.2):** her parçanın sıralı bir operasyon rotası vardır (ör. Testere › CNC Torna › CNC Freze › Isıl işlem › Taşlama); her adımın süresi, ayar süresi, kWh ve fason bedeli ayrı hesaplanır. Rota geometriden otomatik çıkar (tornalanan parçada kama kanalı/düzlem/radyal delik varsa ayrı CNC Freze adımı, freze tezgahının güç ve bağlama değerleriyle), `ROTA` özelliğinden okunur ("Torna > Freze > Isıl İşlem > Taşlama") veya `Isıl İşlem`/`Taşlama`/`Boya` gibi özellikler doluysa ilgili adım eklenir; detaydaki *Operasyon rotası* panelinde adım eklenir/silinir/sıralanır, süre ve fason fiyatı elle yazılabilir, *Otomatiğe dön* ile sıfırlanır. *Operasyon* menüsünden görünen (filtrelenmiş) tüm satırlara işlem eklenip kaldırılır; *Tezgah yükü* her tezgah için toplam saat/kWh/fason bedelini gösterir (HTML raporda da). **Süreler elle girilmez (v2.3):** rotaya sonradan eklenen her tezgah adımının süresi de modelden hesaplanır (matkap: modeldeki delikler, torna/freze/lazer/kaynak: ilgili simülasyon); model yetersizse ağırlığa göre kaba tahmin (`[SureTahmini]`). *Operasyon > Süre kalibrasyonu*: üretimden bilinen 5-10 parçanın gerçek süresini girin (tablodan seçerek, rota panelinden veya üretimin Excel/CSV listesinden: Parça veya stok kodu ; İşlem ; Dakika); her tezgah için katsayı = Σ gerçek / Σ hesap bulunur, `[Kalibrasyon]` bölümüne yazılır ve montajdaki tüm parçalara uygulanır (referanslar `kalibrasyon.csv`). Taşlama `[Taslama]`, fason işlemler (ısıl işlem kg, boya m², galvaniz kg...) `[FasonIslemler]`, özellik kuralları `[Rota]`. Ayarlar `bin\Release\MaliyetAyarlar\` (ilk çalıştırmada oluşur). Parça özellikleri: `IMALAT`, `FIYAT`, `PARA_BIRIMI`, `KAYNAK_BOYU_MM`, `ROTA`. |
+| **Nerede Kullanılıyor** *(v2.5)* | Açık parçayı (veya montajda seçili bileşeni) seçilen klasördeki (isteğe göre alt klasörler) montaj ve teknik resimlerde arar; dosyalar açılmadan referansları okunur. Doğrudan kullananlar ve üst seviyeler (*2. seviye, 3. seviye...* ve hangi montaj üzerinden) listelenir; yalnız dosya adıyla eşleşenler sarı gösterilir. |
+
+### Kesim *(v2.5)*
+| Komut | Ne yapar |
+|---|---|
+| **Profil Kesim** | Kaynaklı yapı kesim listelerinden profil (tanım + malzeme), boy ve adeti alır (liste elle de girilir/düzenlenir). Her profil ayrı optimize edilir: birden çok stok boyu (örn. 6000;12000), testere payı, baş/son kesim ve kullanılabilir artık sınırı. Her çubuğa en iyi oturan parça birleşimi aranır, sonra boş kalan çubuklar diğerlerine dağıtılarak çubuk sayısı azaltılır. Görsel kesim planı (fire kırmızı, kullanılabilir artık yeşil taralı) ve sipariş özetli Excel. |
+| **Sac Yerleşim** | Sac parçaların açınım ölçülerini (kesim listesindeki sınırlayıcı kutu) malzeme + kalınlık gruplarıyla alır, levhalara MaxRects yöntemiyle dikdörtgen olarak yerleştirir. Levha ölçüsü, parça arası boşluk, kenar payı, döndürme. Levha levha görsel yerleşim, doluluk yüzdesi, Excel (parça koordinatları) ve PNG çıktısı. |
 
 ### Teknik Resim
 | Komut | Ne yapar |
@@ -62,6 +71,7 @@ Parça, montaj ve çizim dokümanlarında aynı sekme görünür; komutlar ayrı
 - **Çıktı modu:** dosyanın yanına / dosya klasöründe `DXF`, `PDF`, `DWG`, `STEP`, `RAPOR` alt klasörleri / sabit bir klasör
 - **DXF dosya adı şablonu:** `{AD}`, `{KONF}`, `{KALINLIK}`, `{MALZEME}`, `{ADET}`, `{TANIM}` → varsayılan `{AD}_{KALINLIK}mm_{MALZEME}_{ADET}AD`
 - **DXF seçenekleri:** büküm çizgileri, gizli kenarlar, eskizler, yüz birleştirme, kütüphane özellikleri, forming tool, sınırlayıcı kutu
+- **Kesim ve Stok Ölçüsü (v2.5):** profil stok boyları, testere payı, uç kesimleri, kullanılabilir artık; sac levha ölçüsü, boşluklar, döndürme; stok ölçüsü payı, yuvarlama ve özellik adları (pencerelerde son girilen değerler de buraya kaydedilir)
 - CSV ayırıcı (`;` Türkçe Excel için), BOM dışı bileşenleri atlama, özellik adları, STEP protokolü
 
 ## Kurulum
@@ -92,6 +102,9 @@ Parça, montaj ve çizim dokümanlarında aynı sekme görünür; komutlar ayrı
 - Sac raporundaki alan = açınım boy × en (fire dahil değil).
 - Toplu işlemler sırasında **İptal** butonu vardır; işlem bitince günlük penceresinde başarılı/hatalı dosyalar listelenir.
 - Toplu Kaydet geri alınamaz – önce yedek alın.
+- **Sac Yerleşim** gerçek şekil yerine açınımın sınır dikdörtgenini kullanır (iç boşluklar, girintiler değerlendirilmez); laser için DXF yerleşimi üretmez.
+- **Stok Ölçüsü** parça koordinat eksenlerine hizalı kutudur; eğik modellenmiş parçalarda gerçek ölçüden büyük çıkabilir.
+- **Profil Kesim** gönyeli kesimlerde boyu kesim listesindeki uzunluk değerinden alır.
 
 ## Proje yapısı
 ```
@@ -99,11 +112,15 @@ SwAddin.cs                 Eklenti giriş noktası, ribbon, komut geri çağır�
 Core/Sw.cs                 SolidWorks API yardımcıları (açma/kapama, montaj gezinme, özellikler, birimler)
 Core/SheetMetal.cs         Sac bilgisi okuma (kalınlık, kesim listesi, açınım kutusu) ve DXF dışa aktarım
 Core/Settings.cs           Ayarlar (XML)
-Commands/*.cs              Komut grupları (Sac, Dışa Aktar, Özellik, Montaj, Araçlar)
+Core/CutOptimizer.cs       1B profil kesim optimizasyonu (v2.5)
+Core/RectNester.cs         MaxRects dikdörtgen sac yerleşimi (v2.5)
+Core/CutList.cs            Kesim listesi okuma, dosya referansları (v2.5)
+Commands/*.cs              Komut grupları (Sac, Dışa Aktar, Özellik, Montaj, Kesim, Araçlar)
 Maliyet/*.cs               Maliyet hesabı (geometri okuma, torna simülasyonu, maliyet motoru, form, rapor)
 UI/*.cs                    Formlar (ilerleme, sonuç, özellik editörü, ayarlar)
 Icons/                     Ribbon ikonları (20–128 px)
 tools/make_icons.py        İkon üretici (Python + Pillow)
 tools/derleme-kontrol/     SolidWorks olmadan söz dizimi kontrolü (Mono + API taslağı)
+tools/kesim-test/          Kesim ve yerleşim algoritmalarının testleri (test.bat)
 ```
 Yeni komut eklemek için: `SwAddin.cs` içindeki `Groups` tablosuna satır + aynı adlı `public void Cmd_...()` metodu, ve ilgili grubun ikon şeridine bir ikon.

@@ -19,6 +19,7 @@ namespace SolidWorks.Interop.swconst {
  public enum swFeatureSuppressionAction_e { swSuppressFeature=0, swUnSuppressFeature=1 }
  public enum swInConfigurationOpts_e { swThisConfiguration=1 }
  public enum swBodyType_e { swSolidBody=0 }
+ public enum swCutListType_e { swSolidBodyCutList=1, swSheetmetalCutlist=2, swWeldmentCutlist=3 }
  public enum swComponentVisibilityState_e { swComponentHidden=0, swComponentVisible=1 }
  public enum swComponentSuppressionState_e { swComponentFullyResolved=2 }
  public enum swCommandItemType_e { swMenuItem=1, swToolbarItem=2 }
@@ -28,7 +29,7 @@ namespace SolidWorks.Interop.sldworks {
  public interface SldWorks { object ActiveDoc {get;} ModelDoc2 OpenDoc6(string a,int b,int c,string d,ref int e,ref int f); void CloseDoc(string n);
    object ActivateDoc3(string n,bool b,int o,ref int e); object GetOpenDocumentByName(string n); object GetExportFileData(int t);
    bool SetUserPreferenceIntegerValue(int p,int v); int GetUserPreferenceIntegerValue(int p); void DocumentVisible(bool v,int t);
-   bool SetAddinCallbackInfo2(int i,object o,int c); CommandManager GetCommandManager(int c); string RevisionNumber(); string GetUserPreferenceStringValue(int p); object NewDocument(string t,int ps,double w,double h); bool GetUserPreferenceToggle(int p); void SetUserPreferenceToggle(int p,bool v); bool GetPreviewBitmapFile(string d,string c,string b); }
+   bool SetAddinCallbackInfo2(int i,object o,int c); CommandManager GetCommandManager(int c); string RevisionNumber(); string GetUserPreferenceStringValue(int p); object NewDocument(string t,int ps,double w,double h); bool GetUserPreferenceToggle(int p); void SetUserPreferenceToggle(int p,bool v); bool GetPreviewBitmapFile(string d,string c,string b); object GetDocumentDependencies2(string Document,bool Traverseflag,bool Searchflag,bool AddReadOnlyInfo); }
  public interface ICommandManager { CommandGroup CreateCommandGroup2(int id,string t,string tt,string h,int p,bool ig,ref int e); bool RemoveCommandGroup2(int id,bool r);
    CommandTab GetCommandTab(int dt,string n); CommandTab AddCommandTab(int dt,string n); bool RemoveCommandTab(CommandTab t); }
  public interface CommandManager : ICommandManager {}
@@ -39,7 +40,7 @@ namespace SolidWorks.Interop.sldworks {
  public interface CommandTabBox { bool AddCommands(object ids,object tt); }
  public interface ModelDoc2 { new int GetType(); string GetPathName(); string GetTitle(); ModelDocExtension Extension{get;} ConfigurationManager ConfigurationManager{get;}
    bool ShowConfiguration2(string n); bool EditRebuild3(); object SelectionManager{get;} void GraphicsRedraw2(); bool Save3(int o,ref int e,ref int w);
-   object FirstFeature(); object GetActiveConfiguration(); object GetConfigurationNames(); void SetSaveFlag(); bool GetSaveFlag(); bool Visible{get;set;} void ClearSelection2(bool a); void UnblankSketch(); void BlankSketch(); object GetModelViewNames(); bool ForceRebuild3(bool t); SketchManager SketchManager{get;} }
+   object FirstFeature(); object GetActiveConfiguration(); object GetConfigurationNames(); void SetSaveFlag(); bool GetSaveFlag(); bool Visible{get;set;} void ClearSelection2(bool a); void UnblankSketch(); void BlankSketch(); object GetModelViewNames(); bool ForceRebuild3(bool t); SketchManager SketchManager{get;} int GetConfigurationCount(); }
  public interface SketchManager { SketchPicture InsertSketchPicture(string f); }
  public interface SketchPicture { bool SetOrigin(double x,double y); bool SetSize(double w,double h,bool k); }
  public interface Face2 { object MaterialPropertyValues{get;set;} double GetArea(); object GetSurface(); bool FaceInSurfaceSense(); object GetTessTriangles(bool NoConversion); object GetEdges(); }
@@ -61,7 +62,7 @@ namespace SolidWorks.Interop.sldworks {
  public interface Feature { string GetTypeName2(); object GetNextFeature(); object GetFirstSubFeature(); object GetNextSubFeature(); object GetDefinition(); object GetSpecificFeature2();
    bool IsSuppressed(); bool SetSuppression2(int a,int o,object c); CustomPropertyManager CustomPropertyManager{get;} string Name{get;set;} int Visible{get;} bool Select2(bool a,int m); }
  public interface SheetMetalFeatureData { double Thickness{get;set;} }
- public interface BodyFolder { bool UpdateCutList(); object GetBodies(); }
+ public interface BodyFolder { bool UpdateCutList(); object GetBodies(); int GetCutListType(); int GetBodyCount(); }
  public interface Body2 { object GetBodyBox(); object GetFaces(); object GetMassProperties(double Density); }
  public interface SelectionMgr { object GetSelectedObjectsComponent4(int i,int m); int GetSelectedObjectCount2(int m); int GetSelectedObjectType3(int i,int m); object GetSelectedObject6(int i,int m); }
  public interface Component2 { bool IsSuppressed(); bool IsEnvelope(); bool ExcludeFromBOM{get;set;} int Visible{get;set;} int SetSuppression2(int s);
