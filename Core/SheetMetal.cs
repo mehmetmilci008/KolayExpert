@@ -137,10 +137,8 @@ namespace KolayExpert.Core
 
                     // İngilizce ve Türkçe SolidWorks adlarını birlikte yakala
                     double thk = find(n => n.Contains("thickness") || n.Contains("kalınl") || n.Contains("kalinl"));
-                    double bl = find(n => (n.Contains("bounding") || n.Contains("sınırlayıcı") || n.Contains("sinirlayici") || n.Contains("kutu"))
-                                          && (n.Contains("length") || n.Contains("uzunluk")));
-                    double bw = find(n => (n.Contains("bounding") || n.Contains("sınırlayıcı") || n.Contains("sinirlayici") || n.Contains("kutu"))
-                                          && (n.Contains("width") || n.Contains("genişlik") || n.Contains("genislik")));
+                    double bl = find(n => CutList.IsBoxLength(CutList.Fold(n)));
+                    double bw = find(n => CutList.IsBoxWidth(CutList.Fold(n)));
                     double co = find(n => (n.Contains("cutting") || n.Contains("kesme") || n.Contains("kesim"))
                                           && (n.Contains("outer") || n.Contains("dış") || n.Contains("dis")));
                     double ci = find(n => (n.Contains("cutting") || n.Contains("kesme") || n.Contains("kesim"))

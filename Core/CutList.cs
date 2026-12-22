@@ -74,6 +74,13 @@ namespace KolayExpert.Core
             return sb.ToString().Trim();
         }
 
+        // SolidWorks Türkçe adları ek alır ve sürüme göre değişir ("Sınırlayıcı / Sınırlandırıcı Kutu Uzunluğu", "... Genişliği",
+        // "Sac Levha Kalınlığı"): bu yüzden kelime kökü aranır (k → ğ yumuşaması). Ad, Fold edilmiş olmalıdır.
+        public static bool IsBox(string n) { return n.Contains("bounding") || n.Contains("sinirla") || n.Contains("kutu"); }
+        public static bool IsBoxLength(string n) { return IsBox(n) && (n.Contains("length") || n.Contains("uzunlu")); }
+        public static bool IsBoxWidth(string n) { return IsBox(n) && (n.Contains("width") || n.Contains("genisli")); }
+        public static bool IsThickness(string n) { return n.Contains("thickness") || n.Contains("kalinl"); }
+
         public static int ConfigCount(ModelDoc2 m)
         {
             try { return m.GetConfigurationCount(); } catch { return 1; }

@@ -57,7 +57,7 @@ namespace KolayExpert.Commands
                         if (bf == null || bf.GetCutListType() != (int)swCutListType_e.swWeldmentCutlist) continue;
                         Dictionary<string, string> p = CutList.Props(folder);
                         string lenS = CutList.Find(p, n => n == "length" || n == "uzunluk");
-                        if (lenS == "") lenS = CutList.Find(p, n => (n.Contains("length") || n.Contains("uzunluk")) && !n.Contains("total") && !n.Contains("toplam"));
+                        if (lenS == "") lenS = CutList.Find(p, n => (n.Contains("length") || n.Contains("uzunlu")) && !CutList.IsBox(n) && !n.Contains("total") && !n.Contains("toplam"));
                         double len = Sw.ParseNumber(lenS) * k;
                         if (double.IsNaN(len) || len <= 0) continue;
                         string desc = CutList.Find(p, n => n == "description" || n == "aciklama" || n == "tanim");
@@ -87,25 +87,38 @@ namespace KolayExpert.Commands
                 Sw.WithConfig(pr.Model, pr.Config, delegate
                 {
                     double k = Sw.LengthUnitToMm(pr.Model);
+                    int sheets = 0, missing = 0, missingQty = 0;
                     foreach (Feature folder in CutList.Folders(pr.Model))
                     {
                         var bf = folder.GetSpecificFeature2() as BodyFolder;
                         if (bf == null || bf.GetCutListType() != (int)swCutListType_e.swSheetmetalCutlist) continue;
+                        sheets++;
                         Dictionary<string, string> p = CutList.Props(folder);
-                        Func<string, bool> box = n => n.Contains("bounding") || n.Contains("sinirlayici");
-                        double len = Sw.ParseNumber(CutList.Find(p, n => box(n) && (n.Contains("length") || n.Contains("uzunluk")))) * k;
-                        double wid = Sw.ParseNumber(CutList.Find(p, n => box(n) && (n.Contains("width") || n.Contains("genislik")))) * k;
-                        double thk = Sw.ParseNumber(CutList.Find(p, n => n.Contains("thickness") || n.Contains("kalinlik"))) * k;
-                        if (!(len > 0) || !(wid > 0)) { skipped.Add(AnalizCommands.Display(pr)); continue; }
+                        double len = Sw.ParseNumber(CutList.Find(p, CutList.IsBoxLength)) * k;
+                        double wid = Sw.ParseNumber(CutList.Find(p, CutList.IsBoxWidth)) * k;
+                        double thk = Sw.ParseNumber(CutList.Find(p, CutList.IsThickness)) * k;
+                        if (!(len > 0) || !(wid > 0))
+                        {
+                            missing++; missingQty = Math.Max(1, bf.GetBodyCount()) * pr.Qty;
+                            Log.Write("Sac Yerleşim: açınım ölçüsü yok " + AnalizCommands.Display(pr) + " → " +
+                                      string.Join("; ", p.Select(x => x.Key + "=" + x.Value)));
+                            continue;
+                        }
                         string mat = CutList.Find(p, n => n == "material" || n == "malzeme");
                         string grp = (mat == "" ? "Sac" : mat) + (double.IsNaN(thk) ? "" : " " + AnalizCommands.Mm(thk) + " mm");
                         int qty = Math.Max(1, bf.GetBodyCount()) * pr.Qty;
                         rows.Add(new[] { grp, AnalizCommands.Display(pr), AnalizCommands.Mm(len), AnalizCommands.Mm(wid), qty.ToString() });
                     }
+                    if (missing == 0) return;
+                    // Özellik yoksa: tek sac gövdeli parçada ölçüyü açınımın gövde kutusundan al
+                    SheetInfo si = sheets == 1 ? SheetMetal.Read(pr.Model, pr.Config) : null;
+                    if (si == null || !(si.FlatLengthMm > 0) || !(si.FlatWidthMm > 0)) { skipped.Add(AnalizCommands.Display(pr)); return; }
+                    rows.Add(new[] { (string.IsNullOrEmpty(si.Material) ? "Sac" : si.Material) + (double.IsNaN(si.ThicknessMm) ? "" : " " + AnalizCommands.Mm(si.ThicknessMm) + " mm"),
+                                     AnalizCommands.Display(pr), AnalizCommands.Mm(si.FlatLengthMm), AnalizCommands.Mm(si.FlatWidthMm), missingQty.ToString() });
                 });
             }
             if (skipped.Count > 0)
-                Ui.Warn("Şu sac parçalarda kesim listesinde sınırlayıcı kutu ölçüsü bulunamadı, listeye alınmadı:\r\n\r\n" +
+                Ui.Warn("Şu sac parçalarda açınım ölçüsü bulunamadı, listeye alınmadı:\r\n\r\n" +
                         string.Join("\r\n", skipped.Distinct().Take(20)) + (skipped.Count > 20 ? "\r\n..." : "") +
                         "\r\n\r\nParçayı açıp kesim listesini güncelleyin veya ölçüleri elle girin.");
             else if (rows.Count == 0)
