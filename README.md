@@ -106,6 +106,12 @@ Parça, montaj ve çizim dokümanlarında aynı sekme görünür; komutlar ayrı
 - **Stok Ölçüsü** parça koordinat eksenlerine hizalı kutudur; eğik modellenmiş parçalarda gerçek ölçüden büyük çıkabilir.
 - **Profil Kesim** gönyeli kesimlerde boyu kesim listesindeki uzunluk değerinden alır.
 
+## Kurulum dosyası (setup.exe)
+`tools/kurulum/KolayExpert.nsi` (NSIS), `bin\Release` çıktısından tek dosyalık kurulum üretir. Hedef bilgisayarda .NET SDK veya git gerekmez; `Program Files\KolayExpert` altına kurar, SolidWorks'e kaydeder, güncellemede ve kaldırmada maliyet ayarlarını korur. Fiyatlar/ayarlar pakete konmaz.
+```
+makensis -DSURUM=2.5.1 -DKAYNAK=<bin\Release> -DCIKTI=KolayExpert_Setup_2.5.1.exe KolayExpert.nsi
+```
+
 ## Proje yapısı
 ```
 SwAddin.cs                 Eklenti giriş noktası, ribbon, komut geri çağırımları, COM kaydı
